@@ -2882,14 +2882,12 @@
         }
       }
 
-      function renderChartToDataUrl(config, width = 560, height = 270) {
+      function renderChartToDataUrl(config, width = 560, height = 300) {
         const canvas = document.createElement('canvas');
-        canvas.width = width * 2;
-        canvas.height = height * 2;
+        canvas.width = width;
+        canvas.height = height;
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
-        const ctx = canvas.getContext('2d');
-        ctx.scale(2, 2);
         const cfg = {
           ...config,
           options: {
@@ -2936,25 +2934,25 @@
             ? 'All Selected Months (' + selectedMonths.map(formatMonthThaiLabel).join(', ') + ')'
             : selectedMonths.map(formatMonthThaiLabel).join(' · ');
 
-          // Build off-screen Dark Navy report container
+          // Build off-screen Dark Navy report container (Landscape A4 optimized, large readable text)
           const wrap = document.createElement('div');
-          wrap.style.cssText = 'position:fixed;left:-99999px;top:0;width:900px;background:#0b1120;color:#f1f5f9;padding:28px;font-family:Inter,"Noto Sans Thai",sans-serif;';
+          wrap.style.cssText = 'position:fixed;left:-99999px;top:0;width:1120px;background:#0b1120;color:#f1f5f9;padding:24px;font-family:Inter,"Noto Sans Thai",sans-serif;';
 
           const blocks = [];
 
           // Header Banner Block
           const headerBlock = document.createElement('div');
-          headerBlock.style.cssText = 'background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:16px;padding:20px 24px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;';
+          headerBlock.style.cssText = 'background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid #334155;border-radius:16px;padding:22px 28px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;';
           headerBlock.innerHTML = `
             <div>
-              <div style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px;">Fuel &amp; Travel Analytics Report</div>
-              <div style="font-size:13px;color:#38bdf8;margin-top:4px;font-weight:600;">ช่วงเวลา: ${periodTitle}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Honda City 2012 (1.5 i-VTEC) · งบประมาณ ฿${fmtMoney(state.budget, 0)}/เดือน (รวมงบช่วงนี้ ฿${fmtMoney(periodBudget, 0)})</div>
+              <div style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-0.3px;">Fuel &amp; Travel Analytics Report</div>
+              <div style="font-size:16px;color:#38bdf8;margin-top:6px;font-weight:700;">ช่วงเวลา: ${periodTitle}</div>
+              <div style="font-size:14px;color:#cbd5e1;margin-top:4px;">Honda City 2012 (1.5 i-VTEC) · งบประมาณ ฿${fmtMoney(state.budget, 0)}/เดือน (รวมงบช่วงนี้ ฿${fmtMoney(periodBudget, 0)})</div>
             </div>
             <div style="text-align:right;">
-              <div style="font-size:11px;color:#94a3b8;">ยอดงานสุทธิ (Net Work)</div>
-              <div style="font-size:24px;font-weight:800;color:${periodRemain < 0 ? '#fb7185' : '#34d399'};">฿${fmtMoney(m.netTotalSpent, 2)}</div>
-              <div style="font-size:11px;color:#cbd5e1;">${fmtNum(pctUsed, 1)}% ของงบ · เหลือ ฿${fmtMoney(periodRemain, 0)}</div>
+              <div style="font-size:14px;color:#94a3b8;font-weight:600;">ยอดงานสุทธิ (Net Work)</div>
+              <div style="font-size:32px;font-weight:800;color:${periodRemain < 0 ? '#fb7185' : '#34d399'};line-height:1.15;margin-top:2px;">฿${fmtMoney(m.netTotalSpent, 2)}</div>
+              <div style="font-size:14px;color:#e2e8f0;margin-top:4px;font-weight:600;">${fmtNum(pctUsed, 1)}% ของงบ · เหลือ ฿${fmtMoney(periodRemain, 0)}</div>
             </div>
           `;
           blocks.push(headerBlock);
@@ -2963,29 +2961,29 @@
           if (selectedSecs.has('car')) {
             const eff = m.effectiveKmPerL;
             const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #1e3a5f;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
+            b.style.cssText = 'background:#131c31;border:1.5px solid #1e3a5f;border-radius:16px;padding:22px 24px;margin-bottom:18px;';
             b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#2dd4bf;margin-bottom:12px;">Car Performance — Honda City 2012 (1.5 i-VTEC · ถัง 42 ลิตร)</div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">อัตราสิ้นเปลืองจริง</div>
-                  <div style="font-size:18px;font-weight:800;color:#2dd4bf;margin-top:4px;">${m.actualKmPerL ? fmtNum(m.actualKmPerL, 2) + ' กม./L' : '12.50 (เกณฑ์)'}</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">สเปคโรงงาน 15.2 · ไทย 10–15</div>
+              <div style="font-size:19px;font-weight:800;color:#2dd4bf;margin-bottom:14px;">Car Performance — Honda City 2012 (1.5 i-VTEC · ถัง 42 ลิตร)</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">อัตราสิ้นเปลืองจริง</div>
+                  <div style="font-size:24px;font-weight:800;color:#2dd4bf;margin-top:6px;">${m.actualKmPerL ? fmtNum(m.actualKmPerL, 2) + ' กม./L' : '12.50 (เกณฑ์)'}</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">สเปคโรงงาน 15.2 · ไทย 10–15</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ระยะทางเต็มถัง (42L)</div>
-                  <div style="font-size:18px;font-weight:800;color:#38bdf8;margin-top:4px;">~${fmtNum(eff * 42, 0)} กม.</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">ครึ่งถัง (21L): ~${fmtNum(eff * 21, 0)} กม.</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ระยะทางเต็มถัง (42L)</div>
+                  <div style="font-size:24px;font-weight:800;color:#38bdf8;margin-top:6px;">~${fmtNum(eff * 42, 0)} กม.</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">ครึ่งถัง (21L): ~${fmtNum(eff * 21, 0)} กม.</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ระยะทางงานสุทธิ</div>
-                  <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${fmtNum(m.netWorkKm, 1)} กม.</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">ใช้น้ำมันรวม ${fmtMoney(m.totalLiters, 2)} ลิตร</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ระยะทางงานสุทธิ</div>
+                  <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:6px;">${fmtNum(m.netWorkKm, 1)} กม.</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">ใช้น้ำมันรวม ${fmtMoney(m.totalLiters, 2)} ลิตร</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ตัดระยะนอกงานออก</div>
-                  <div style="font-size:18px;font-weight:800;color:#fb7185;margin-top:4px;">${fmtNum(m.excludedTripKm, 1)} กม.</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">หักค่าน้ำมัน -฿${fmtMoney(m.excludedFuelDeduction, 2)}</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ตัดระยะนอกงานออก</div>
+                  <div style="font-size:24px;font-weight:800;color:#fb7185;margin-top:6px;">${fmtNum(m.excludedTripKm, 1)} กม.</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">หักค่าน้ำมัน -฿${fmtMoney(m.excludedFuelDeduction, 2)}</div>
                 </div>
               </div>
             `;
@@ -3007,25 +3005,25 @@
                 const sPct = state.budget > 0 ? (sm.netTotalSpent / state.budget) * 100 : 0;
                 return `
                   <tr style="border-top:1px solid #1e293b;">
-                    <td style="padding:8px 10px;font-weight:600;color:#f8fafc;">${formatMonthThaiLabel(ym)}</td>
-                    <td style="padding:8px 10px;text-align:right;color:#cbd5e1;">${fmtNum(sm.netWorkKm, 1)} กม.</td>
-                    <td style="padding:8px 10px;text-align:right;color:#38bdf8;">฿${fmtMoney(sm.netFuelCost, 0)}</td>
-                    <td style="padding:8px 10px;text-align:right;color:#fbbf24;">฿${fmtMoney(sm.workExpressCost, 0)}</td>
-                    <td style="padding:8px 10px;text-align:right;font-weight:700;color:#ffffff;">฿${fmtMoney(sm.netTotalSpent, 0)} (${fmtNum(sPct, 1)}%)</td>
-                    <td style="padding:8px 10px;text-align:right;font-weight:700;color:${sRem < 0 ? '#fb7185' : '#34d399'};">฿${fmtMoney(sRem, 0)}</td>
+                    <td style="padding:10px 14px;font-weight:700;color:#f8fafc;">${formatMonthThaiLabel(ym)}</td>
+                    <td style="padding:10px 14px;text-align:right;color:#e2e8f0;">${fmtNum(sm.netWorkKm, 1)} กม.</td>
+                    <td style="padding:10px 14px;text-align:right;color:#38bdf8;font-weight:600;">฿${fmtMoney(sm.netFuelCost, 0)}</td>
+                    <td style="padding:10px 14px;text-align:right;color:#fbbf24;font-weight:600;">฿${fmtMoney(sm.workExpressCost, 0)}</td>
+                    <td style="padding:10px 14px;text-align:right;font-weight:800;color:#ffffff;">฿${fmtMoney(sm.netTotalSpent, 0)} (${fmtNum(sPct, 1)}%)</td>
+                    <td style="padding:10px 14px;text-align:right;font-weight:800;color:${sRem < 0 ? '#fb7185' : '#34d399'};">฿${fmtMoney(sRem, 0)}</td>
                   </tr>
                 `;
               }).join('');
               monthRowsHtml = `
-                <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:14px;background:#0f172a;border-radius:10px;overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:16px;background:#0f172a;border-radius:12px;overflow:hidden;">
                   <thead>
-                    <tr style="background:#1e293b;color:#94a3b8;text-transform:uppercase;font-size:10px;">
-                      <th style="padding:8px 10px;text-align:left;">เดือน</th>
-                      <th style="padding:8px 10px;text-align:right;">ระยะทาง</th>
-                      <th style="padding:8px 10px;text-align:right;">ค่าน้ำมัน</th>
-                      <th style="padding:8px 10px;text-align:right;">ค่าทางด่วน</th>
-                      <th style="padding:8px 10px;text-align:right;">รวมใช้งบ</th>
-                      <th style="padding:8px 10px;text-align:right;">คงเหลือจาก ฿${fmtMoney(state.budget, 0)}</th>
+                    <tr style="background:#1e293b;color:#cbd5e1;font-size:13px;">
+                      <th style="padding:10px 14px;text-align:left;">เดือน</th>
+                      <th style="padding:10px 14px;text-align:right;">ระยะทาง</th>
+                      <th style="padding:10px 14px;text-align:right;">ค่าน้ำมัน</th>
+                      <th style="padding:10px 14px;text-align:right;">ค่าทางด่วน</th>
+                      <th style="padding:10px 14px;text-align:right;">รวมใช้งบ</th>
+                      <th style="padding:10px 14px;text-align:right;">คงเหลือจาก ฿${fmtMoney(state.budget, 0)}</th>
                     </tr>
                   </thead>
                   <tbody>${rows}</tbody>
@@ -3034,29 +3032,29 @@
             }
 
             const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #334155;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
+            b.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:22px 24px;margin-bottom:18px;';
             b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:12px;">Expense &amp; Budget Summary (งบ ฿${fmtMoney(periodBudget, 0)})</div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ค่าน้ำมันงาน (Net Fuel)</div>
-                  <div style="font-size:18px;font-weight:800;color:#38bdf8;margin-top:4px;">฿${fmtMoney(m.netFuelCost, 2)}</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">${fmtNum(fuelShare, 1)}% ของรายจ่าย · ${m.fuelRecs.length} ครั้ง</div>
+              <div style="font-size:19px;font-weight:800;color:#38bdf8;margin-bottom:14px;">Expense &amp; Budget Summary (งบ ฿${fmtMoney(periodBudget, 0)})</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ค่าน้ำมันงาน (Net Fuel)</div>
+                  <div style="font-size:24px;font-weight:800;color:#38bdf8;margin-top:6px;">฿${fmtMoney(m.netFuelCost, 2)}</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${fmtNum(fuelShare, 1)}% ของรายจ่าย · ${m.fuelRecs.length} ครั้ง</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ค่าทางด่วนงาน (Expressway)</div>
-                  <div style="font-size:18px;font-weight:800;color:#fbbf24;margin-top:4px;">฿${fmtMoney(m.workExpressCost, 2)}</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">${fmtNum(expShare, 1)}% ของรายจ่าย · ${m.workExpressRecs.length} ครั้ง</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ค่าทางด่วนงาน (Expressway)</div>
+                  <div style="font-size:24px;font-weight:800;color:#fbbf24;margin-top:6px;">฿${fmtMoney(m.workExpressCost, 2)}</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${fmtNum(expShare, 1)}% ของรายจ่าย · ${m.workExpressRecs.length} ครั้ง</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">งบคงเหลือสุทธิ (Surplus)</div>
-                  <div style="font-size:18px;font-weight:800;color:${periodRemain < 0 ? '#fb7185' : '#34d399'};margin-top:4px;">฿${fmtMoney(periodRemain, 2)}</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">ใช้ไป ${fmtNum(pctUsed, 1)}% ของ ฿${fmtMoney(periodBudget, 0)}</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">งบคงเหลือสุทธิ (Surplus)</div>
+                  <div style="font-size:24px;font-weight:800;color:${periodRemain < 0 ? '#fb7185' : '#34d399'};margin-top:6px;">฿${fmtMoney(periodRemain, 2)}</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">ใช้ไป ${fmtNum(pctUsed, 1)}% ของ ฿${fmtMoney(periodBudget, 0)}</div>
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:11px;color:#94a3b8;">ต้นทุนรวมต่อ กม.</div>
-                  <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${costPerKm ? '฿' + fmtMoney(costPerKm, 2) + '/กม.' : '—'}</div>
-                  <div style="font-size:10px;color:#64748b;margin-top:2px;">เติม Easy Pass: ฿${fmtMoney(m.totalTopups, 0)}</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:13px;color:#94a3b8;font-weight:600;">ต้นทุนรวมต่อ กม.</div>
+                  <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:6px;">${costPerKm ? '฿' + fmtMoney(costPerKm, 2) + '/กม.' : '—'}</div>
+                  <div style="font-size:12px;color:#94a3b8;margin-top:4px;">เติม Easy Pass: ฿${fmtMoney(m.totalTopups, 0)}</div>
                 </div>
               </div>
               ${monthRowsHtml}
@@ -3064,19 +3062,19 @@
             blocks.push(b);
           }
 
-          // Section 4: Graph Analytics (4 High-DPI Dark Navy Charts)
+          // Section 4: Graph Analytics — Split into 2 large Landscape Rows (2 big charts per row for crisp text!)
           if (selectedSecs.has('graphs')) {
-            const gridColor = 'rgba(148,163,184,0.14)';
-            const tickColor = '#94a3b8';
+            const gridColor = 'rgba(148,163,184,0.16)';
+            const tickColor = '#cbd5e1';
 
             const imgDoughnut = renderChartToDataUrl({
               type: 'doughnut',
               data: {
-                labels: ['ค่าน้ำมันงาน', 'ค่าทางด่วนงาน', 'งบคงเหลือ'],
-                datasets: [{ data: [m.netFuelCost, m.workExpressCost, Math.max(0, periodRemain)], backgroundColor: ['#38bdf8', '#fbbf24', '#1e293b'], borderColor: ['#0ea5e9', '#f59e0b', '#334155'], borderWidth: 2 }]
+                labels: ['ค่าน้ำมันงาน (Fuel)', 'ค่าทางด่วนงาน (Expressway)', 'งบคงเหลือ (Remaining)'],
+                datasets: [{ data: [m.netFuelCost, m.workExpressCost, Math.max(0, periodRemain)], backgroundColor: ['#38bdf8', '#fbbf24', '#1e293b'], borderColor: ['#0ea5e9', '#f59e0b', '#475569'], borderWidth: 2 }]
               },
-              options: { cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 11 } } } } }
-            }, 400, 230);
+              options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { color: '#f1f5f9', font: { size: 15, weight: '700' }, padding: 16 } } } }
+            }, 500, 310);
 
             const byDate = {};
             records.forEach(r => {
@@ -3095,24 +3093,36 @@
               data: {
                 labels: dLabels,
                 datasets: [
-                  { label: 'ใช้จ่ายสะสม (฿)', data: cumData, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.18)', fill: true, tension: 0.25, pointRadius: 2.5 },
-                  { label: `เพดานงบ ฿${fmtMoney(periodBudget, 0)}`, data: dLabels.map(() => periodBudget), borderColor: '#f43f5e', borderDash: [6, 4], borderWidth: 2, pointRadius: 0 }
+                  { label: 'ใช้จ่ายสะสม (฿)', data: cumData, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.18)', fill: true, tension: 0.25, pointRadius: 3.5, borderWidth: 2.5 },
+                  { label: `เพดานงบ ฿${fmtMoney(periodBudget, 0)}`, data: dLabels.map(() => periodBudget), borderColor: '#f43f5e', borderDash: [6, 4], borderWidth: 2.5, pointRadius: 0 }
                 ]
               },
-              options: { scales: { x: { grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } } }, plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 10 } } } } }
-            }, 400, 230);
+              options: {
+                scales: {
+                  x: { grid: { color: gridColor }, ticks: { color: '#e2e8f0', maxTicksLimit: 8, font: { size: 14, weight: '600' } } },
+                  y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: '#e2e8f0', font: { size: 14, weight: '600' }, callback: v => '฿' + v.toLocaleString() } }
+                },
+                plugins: { legend: { position: 'bottom', labels: { color: '#f1f5f9', font: { size: 15, weight: '700' }, padding: 16 } } }
+              }
+            }, 500, 310);
 
             const imgDaily = renderChartToDataUrl({
               type: 'bar',
               data: {
                 labels: dLabels,
                 datasets: [
-                  { label: 'น้ำมัน (฿)', data: dates.length ? dates.map(d => byDate[d].fuel) : [0], backgroundColor: '#38bdf8', borderRadius: 4 },
-                  { label: 'ทางด่วน (฿)', data: dates.length ? dates.map(d => byDate[d].express) : [0], backgroundColor: '#fbbf24', borderRadius: 4 }
+                  { label: 'ค่าน้ำมันงาน (฿)', data: dates.length ? dates.map(d => byDate[d].fuel) : [0], backgroundColor: '#38bdf8', borderRadius: 4 },
+                  { label: 'ค่าทางด่วนงาน (฿)', data: dates.length ? dates.map(d => byDate[d].express) : [0], backgroundColor: '#fbbf24', borderRadius: 4 }
                 ]
               },
-              options: { scales: { x: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 10, font: { size: 10 } } }, y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } } }, plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 10 } } } } }
-            }, 400, 230);
+              options: {
+                scales: {
+                  x: { stacked: true, grid: { color: gridColor }, ticks: { color: '#e2e8f0', maxTicksLimit: 9, font: { size: 14, weight: '600' } } },
+                  y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: '#e2e8f0', font: { size: 14, weight: '600' }, callback: v => '฿' + v.toLocaleString() } }
+                },
+                plugins: { legend: { position: 'bottom', labels: { color: '#f1f5f9', font: { size: 15, weight: '700' }, padding: 16 } } }
+              }
+            }, 500, 310);
 
             const effLabels = m.fuelRecs.length ? m.fuelRecs.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
             const kmLData = m.fuelRecs.length ? m.fuelRecs.map(r => (r.tripKm > 0 && r.liters > 0) ? Number((r.tripKm / r.liters).toFixed(2)) : 0) : [HONDA_CITY_2012.realWorldMid];
@@ -3121,55 +3131,72 @@
               data: {
                 labels: effLabels,
                 datasets: [
-                  { label: 'กม./ลิตร จริง', data: kmLData, borderColor: '#2dd4bf', backgroundColor: 'rgba(45,212,191,0.16)', fill: true, tension: 0.25, pointRadius: 3 },
-                  { label: 'สเปค City 2012 (15.2)', data: effLabels.map(() => 15.2), borderColor: '#38bdf8', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
-                  { label: 'ค่ากลางในไทย (12.5)', data: effLabels.map(() => 12.5), borderColor: '#fbbf24', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 }
+                  { label: 'กม./ลิตร จริง', data: kmLData, borderColor: '#2dd4bf', backgroundColor: 'rgba(45,212,191,0.16)', fill: true, tension: 0.25, pointRadius: 4, borderWidth: 2.5 },
+                  { label: 'สเปค City 2012 (15.2)', data: effLabels.map(() => 15.2), borderColor: '#38bdf8', borderDash: [5, 4], borderWidth: 2, pointRadius: 0 },
+                  { label: 'ค่ากลางในไทย (12.5)', data: effLabels.map(() => 12.5), borderColor: '#fbbf24', borderDash: [4, 4], borderWidth: 2, pointRadius: 0 }
                 ]
               },
-              options: { scales: { x: { grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 10, font: { size: 10 } } }, y: { beginAtZero: true, suggestedMax: 18, grid: { color: gridColor }, ticks: { color: tickColor } } }, plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 10 } } } } }
-            }, 400, 230);
+              options: {
+                scales: {
+                  x: { grid: { color: gridColor }, ticks: { color: '#e2e8f0', maxTicksLimit: 9, font: { size: 14, weight: '600' } } },
+                  y: { beginAtZero: true, suggestedMax: 18, grid: { color: gridColor }, ticks: { color: '#e2e8f0', font: { size: 14, weight: '600' } } }
+                },
+                plugins: { legend: { position: 'bottom', labels: { color: '#f1f5f9', font: { size: 15, weight: '700' }, padding: 16 } } }
+              }
+            }, 500, 310);
 
-            const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #334155;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
-            b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:12px;">Graph Analytics</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:6px;">สัดส่วนงบ ฿${fmtMoney(periodBudget, 0)}</div>
+            // Chart Row 1 (2 large charts side-by-side)
+            const g1 = document.createElement('div');
+            g1.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:20px 24px;margin-bottom:18px;';
+            g1.innerHTML = `
+              <div style="font-size:19px;font-weight:800;color:#38bdf8;margin-bottom:14px;">Graph Analytics (1/2) — Budget Split &amp; Cumulative Spend</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:18px;font-weight:800;color:#f8fafc;margin-bottom:12px;">สัดส่วนงบ ฿${fmtMoney(periodBudget, 0)}</div>
                   <img src="${imgDoughnut}" style="width:100%;height:auto;display:block;" />
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:6px;">ยอดสะสมเทียบเพดานงบ</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:18px;font-weight:800;color:#f8fafc;margin-bottom:12px;">ยอดสะสมเทียบเพดานงบ</div>
                   <img src="${imgCum}" style="width:100%;height:auto;display:block;" />
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:6px;">ค่าใช้จ่ายรายวัน: น้ำมัน + ทางด่วน</div>
+              </div>
+            `;
+            blocks.push(g1);
+
+            // Chart Row 2 (2 large charts side-by-side)
+            const g2 = document.createElement('div');
+            g2.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:20px 24px;margin-bottom:18px;';
+            g2.innerHTML = `
+              <div style="font-size:19px;font-weight:800;color:#38bdf8;margin-bottom:14px;">Graph Analytics (2/2) — Daily Spend &amp; Honda City 2012 Efficiency</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:18px;font-weight:800;color:#f8fafc;margin-bottom:12px;">ค่าใช้จ่ายรายวัน: น้ำมัน + ทางด่วน</div>
                   <img src="${imgDaily}" style="width:100%;height:auto;display:block;" />
                 </div>
-                <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                  <div style="font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:6px;">ความประหยัดเทียบ Honda City 2012</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
+                  <div style="font-size:18px;font-weight:800;color:#f8fafc;margin-bottom:12px;">ความประหยัด (กม./ลิตร) เทียบ Honda City 2012</div>
                   <img src="${imgEff}" style="width:100%;height:auto;display:block;" />
                 </div>
               </div>
             `;
-            blocks.push(b);
+            blocks.push(g2);
           }
 
           // Section 5: Auto Insights
           if (selectedSecs.has('insights')) {
             const insights = buildInsightsList(records, m, periodBudget);
             const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #334155;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
+            b.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:22px 26px;margin-bottom:18px;';
             b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#2dd4bf;margin-bottom:10px;">Auto Insights &amp; Executive Takeaways</div>
-              <ul style="margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:#e2e8f0;">
-                ${insights.map(item => `<li style="margin-bottom:4px;">${item}</li>`).join('')}
+              <div style="font-size:19px;font-weight:800;color:#2dd4bf;margin-bottom:12px;">Auto Insights &amp; Executive Takeaways</div>
+              <ul style="margin:0;padding-left:22px;font-size:15px;line-height:1.8;color:#f1f5f9;">
+                ${insights.map(item => `<li style="margin-bottom:6px;">${item}</li>`).join('')}
               </ul>
             `;
             blocks.push(b);
           }
 
-          // Section 6: Oil Price Period Graph
+          // Section 6: Oil Price Period Graph (Wide & Large)
           if (selectedSecs.has('oilGraph')) {
             const sortedP = [...state.fuelPrices].sort((a, b) => a.date.localeCompare(b.date));
             const imgOil = renderChartToDataUrl({
@@ -3183,25 +3210,32 @@
                   backgroundColor: 'rgba(45,212,191,0.18)',
                   fill: true,
                   tension: 0.2,
-                  pointRadius: 4,
+                  borderWidth: 3,
+                  pointRadius: 5.5,
                   pointBackgroundColor: sortedP.map(p => p.delta > 0 ? '#f43f5e' : (p.delta < 0 ? '#10b981' : '#38bdf8'))
                 }]
               },
-              options: { scales: { x: { grid: { color: 'rgba(148,163,184,0.14)' }, ticks: { color: '#94a3b8', font: { size: 11 } } }, y: { suggestedMin: 28, suggestedMax: 37, grid: { color: 'rgba(148,163,184,0.14)' }, ticks: { color: '#94a3b8' } } }, plugins: { legend: { display: false } } }
-            }, 820, 240);
+              options: {
+                scales: {
+                  x: { grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { color: '#f1f5f9', font: { size: 16, weight: '700' } } },
+                  y: { suggestedMin: 28, suggestedMax: 37, grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { color: '#f1f5f9', font: { size: 16, weight: '700' }, callback: v => '฿' + v } }
+                },
+                plugins: { legend: { display: false } }
+              }
+            }, 1020, 360);
 
             const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #334155;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
+            b.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:22px 24px;margin-bottom:18px;';
             b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#2dd4bf;margin-bottom:10px;">Oil Price Period Trend (ก.ย. – ธ.ค. 2569)</div>
-              <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+              <div style="font-size:19px;font-weight:800;color:#2dd4bf;margin-bottom:12px;">Oil Price Period Trend (ก.ย. – ธ.ค. 2569)</div>
+              <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;">
                 <img src="${imgOil}" style="width:100%;height:auto;display:block;" />
               </div>
             `;
             blocks.push(b);
           }
 
-          // Section 7: Oil Price History Table
+          // Section 7: Oil Price History Table (Large Readable Text)
           if (selectedSecs.has('oilHistory')) {
             const sortedP = [...state.fuelPrices].sort((a, b) => b.date.localeCompare(a.date));
             const rowsHtml = sortedP.map(p => {
@@ -3209,25 +3243,25 @@
               const sign = p.delta > 0 ? '+' : '';
               return `
                 <tr style="border-top:1px solid #1e293b;">
-                  <td style="padding:7px 10px;font-weight:600;color:#f8fafc;white-space:nowrap;">${p.label}</td>
-                  <td style="padding:7px 10px;text-align:right;font-weight:700;color:${color};white-space:nowrap;">${p.delta === 0 ? 'ทรงตัว 0.00' : sign + fmtMoney(p.delta, 2)}</td>
-                  <td style="padding:7px 10px;text-align:right;font-weight:700;color:#2dd4bf;white-space:nowrap;">฿${fmtMoney(p.price, 2)}</td>
-                  <td style="padding:7px 10px;color:#cbd5e1;">${p.note || '-'}</td>
+                  <td style="padding:10px 14px;font-weight:700;color:#f8fafc;white-space:nowrap;">${p.label}</td>
+                  <td style="padding:10px 14px;text-align:right;font-weight:800;color:${color};white-space:nowrap;">${p.delta === 0 ? 'ทรงตัว 0.00' : sign + fmtMoney(p.delta, 2)}</td>
+                  <td style="padding:10px 14px;text-align:right;font-weight:800;color:#2dd4bf;white-space:nowrap;">฿${fmtMoney(p.price, 2)}</td>
+                  <td style="padding:10px 14px;color:#e2e8f0;">${p.note || '-'}</td>
                 </tr>
               `;
             }).join('');
 
             const b = document.createElement('div');
-            b.style.cssText = 'background:#131c31;border:1px solid #334155;border-radius:14px;padding:18px 20px;margin-bottom:16px;';
+            b.style.cssText = 'background:#131c31;border:1.5px solid #334155;border-radius:16px;padding:22px 24px;margin-bottom:18px;';
             b.innerHTML = `
-              <div style="font-size:15px;font-weight:700;color:#2dd4bf;margin-bottom:10px;">Oil Price History Table</div>
-              <table style="width:100%;border-collapse:collapse;font-size:11px;background:#0f172a;border-radius:10px;overflow:hidden;">
+              <div style="font-size:19px;font-weight:800;color:#2dd4bf;margin-bottom:12px;">Oil Price History Table</div>
+              <table style="width:100%;border-collapse:collapse;font-size:16px;background:#0f172a;border-radius:12px;overflow:hidden;">
                 <thead>
-                  <tr style="background:#1e293b;color:#94a3b8;text-transform:uppercase;font-size:10px;">
-                    <th style="padding:8px 10px;text-align:left;">วันที่</th>
-                    <th style="padding:8px 10px;text-align:right;">ปรับเปลี่ยน</th>
-                    <th style="padding:8px 10px;text-align:right;">ราคา (฿/ลิตร)</th>
-                    <th style="padding:8px 10px;text-align:left;">รายละเอียด</th>
+                  <tr style="background:#1e293b;color:#cbd5e1;font-size:13px;">
+                    <th style="padding:10px 14px;text-align:left;">วันที่</th>
+                    <th style="padding:10px 14px;text-align:right;">ปรับเปลี่ยน</th>
+                    <th style="padding:10px 14px;text-align:right;">ราคา (฿/ลิตร)</th>
+                    <th style="padding:10px 14px;text-align:left;">รายละเอียด</th>
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -3239,13 +3273,14 @@
           blocks.forEach(bl => wrap.appendChild(bl));
           document.body.appendChild(wrap);
 
-          // Render each block individually to A4 Dark-Navy PDF pages (no awkward mid-card page splits!)
+          // Render each block onto Horizontal (Landscape) A4 Dark-Navy PDF pages
           const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-          const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = pdf.internal.pageSize.getHeight();
+          const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
+          const pageW = pdf.internal.pageSize.getWidth();   // 297 mm
+          const pageH = pdf.internal.pageSize.getHeight();  // 210 mm
           const margin = 10;
-          const contentW = pageW - margin * 2;
+          const contentW = pageW - margin * 2;              // 277 mm
+          const maxBlockH = pageH - margin * 2;             // 190 mm
 
           function paintDarkPageBg() {
             pdf.setFillColor(11, 17, 32); // #0b1120
@@ -3263,15 +3298,24 @@
               logging: false
             });
             const imgData = canvas.toDataURL('image/png');
-            const imgH = (canvas.height * contentW) / canvas.width;
+            let drawW = contentW;
+            let drawH = (canvas.height * contentW) / canvas.width;
 
-            if (cursorY + imgH > pageH - margin && cursorY > margin) {
+            // If a single block is taller than a full landscape page, scale it proportionally to fit cleanly
+            if (drawH > maxBlockH) {
+              const scaleDown = maxBlockH / drawH;
+              drawH = maxBlockH;
+              drawW = contentW * scaleDown;
+            }
+
+            if (cursorY + drawH > pageH - margin && cursorY > margin) {
               pdf.addPage();
               paintDarkPageBg();
               cursorY = margin;
             }
-            pdf.addImage(imgData, 'PNG', margin, cursorY, contentW, imgH);
-            cursorY += imgH + 4;
+            const offsetX = margin + (contentW - drawW) / 2;
+            pdf.addImage(imgData, 'PNG', offsetX, cursorY, drawW, drawH);
+            cursorY += drawH + 4;
           }
 
           document.body.removeChild(wrap);
