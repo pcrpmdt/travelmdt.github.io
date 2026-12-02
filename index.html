@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fuel &amp; Travel Budget Tracker · Honda City 2012 (฿19,000)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Thai', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#070d19',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(10px);
+    }
+    .input-dark {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-navy-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-teal-400 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <i data-lucide="fuel" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">Fuel &amp; Travel Budget</h1>
+          <p class="text-[11px] text-slate-400 truncate">Honda City 2012 · งบงานสุทธิ ฿<span id="headerBudgetLabel">19,000</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="monthFilter" aria-label="Filter by month" class="input-dark text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium cursor-pointer">
+          <option value="2026-12">ธ.ค. 2569 (Dec 2026)</option>
+          <option value="2026-11">พ.ย. 2569 (Nov 2026)</option>
+          <option value="2026-10">ต.ค. 2569 (Oct 2026)</option>
+          <option value="2026-09">ก.ย. 2569 (Sep 2026)</option>
+          <option value="ALL">ทั้งหมด (All Time)</option>
+        </select>
+        <button id="openSettingsBtn" type="button" title="Budget &amp; Backup" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Budget Progress Strip -->
+    <div class="max-w-5xl mx-auto px-4 pb-3">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400 font-medium">งบงานสุทธิ (Net Work):</span>
+            <span id="stripSpent" class="text-sm font-bold text-white">฿0.00</span>
+            <span id="stripPct" class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300">0.0%</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="text-sky-300 font-medium">น้ำมันงาน: <strong id="stripFuel">฿0</strong></span>
+            <span class="text-amber-300 font-medium">ทางด่วนงาน: <strong id="stripExpress">฿0</strong></span>
+            <span class="text-slate-300 font-medium">คงเหลือ: <strong id="stripRemain" class="text-emerald-400">฿19,000</strong></span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+          <div id="barFuel" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+          <div id="barExpress" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="stripExcludedNote" class="hidden mt-1.5 text-[11px] text-rose-300/90 flex items-center justify-between gap-2">
+          <span id="stripExcludedText">หักนอกงานออกแล้ว: 0 กม. (-฿0)</span>
+          <span id="stripGrossText" class="text-slate-400">ยอดจ่ายรวมทั้งหมด: ฿0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-4 pb-2">
+      <div class="grid grid-cols-4 gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+        <button data-tab="log" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow">
+          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">บันทึก</span>
+        </button>
+        <button data-tab="table" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">
+          <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">ตาราง</span>
+          <span id="tabTableCount" class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-700 text-slate-200">0</span>
+        </button>
+        <button data-tab="analytics" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">วิเคราะห์</span>
+        </button>
+        <button data-tab="prices" type="button" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">
+          <i data-lucide="trending-down" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">ราคาน้ำมัน</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== TAB 1: LOG ENTRY ==================== -->
+    <section id="view-log" class="tab-view space-y-4">
+      <!-- Editing Banner -->
+      <div id="editModeBanner" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/40 px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-amber-200 text-xs sm:text-sm font-medium">
+          <i data-lucide="pencil" class="w-4 h-4 shrink-0"></i>
+          <span>กำลังแก้ไขรายการ (Editing existing record)</span>
+        </div>
+        <button id="cancelEditBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">ยกเลิก</button>
+      </div>
+
+      <!-- 3-Way Form Switcher: Fuel | Expressway | Trip/Route -->
+      <div class="grid grid-cols-3 gap-2">
+        <button id="switchFuelBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-sky-500/15 border-sky-400 text-sky-300 shadow-sm">
+          <i data-lucide="fuel" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">เติมน้ำมัน (Fuel)</span>
+        </button>
+        <button id="switchExpressBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800">
+          <i data-lucide="milestone" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">ค่าทางด่วน (Expressway)</span>
+        </button>
+        <button id="switchTripBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800">
+          <i data-lucide="route" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">เส้นทาง / ตัดนอกงาน</span>
+        </button>
+      </div>
+
+      <!-- FORM 1: FUEL ENTRY FORM -->
+      <form id="fuelForm" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="fuel" class="w-4 h-4 text-sky-400"></i>
+              บันทึกการเติมน้ำมัน (Fuel Fill-up)
+            </h2>
+            <p class="text-xs text-slate-400">เลือกวันที่เพื่อดึงราคาน้ำมันอ้างอิงอัตโนมัติ หรือกรอกราคาหน้าปั๊มจริง</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="fillExampleBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 transition">
+              ลองกรอกตัวอย่าง
+            </button>
+            <button id="clearFuelFormBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+              ล้างฟอร์ม
+            </button>
+          </div>
+        </div>
+
+        <!-- Date + Ref Price -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fuelDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่เติม (Date)</label>
+            <input id="fuelDate" type="date" required class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+          </div>
+          <div class="flex flex-col justify-end">
+            <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] text-slate-400">ราคาอ้างอิง ณ วันที่เลือก</div>
+                <div id="refPriceDisplay" class="text-sm font-bold text-teal-300 truncate">฿29.60 / ลิตร (1–2 ธ.ค. 2569)</div>
+              </div>
+              <button id="applyRefPriceBtn" type="button" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-500/30 shrink-0 transition">
+                ใช้ราคานี้
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Odometer / Distance + Continue/Reset Button -->
+        <div class="rounded-xl bg-slate-900/60 border border-slate-700/70 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="fuelKm" class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i>
+              ระยะทาง / เลขไมล์ (กม.)
+            </label>
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+              <button id="kmModeContinue" type="button" class="km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition bg-sky-500 text-slate-950">
+                นับต่อเนื่อง (Continue)
+              </button>
+              <button id="kmModeReset" type="button" class="km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white">
+                รีเซ็ตไมล์ (Reset)
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div class="relative">
+              <input id="fuelKm" type="number" step="0.1" min="0" required placeholder="เช่น 1225.6" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">กม.</span>
+            </div>
+            <div id="kmPreviewText" class="text-xs text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 border border-slate-700/60">
+              ระยะทางรอบนี้: <strong class="text-sky-300">0.0 กม.</strong> · สะสมทั้งหมด: <strong class="text-white">0.0 กม.</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tank Fill Level (Half / Full) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">ระดับการเติมน้ำมัน (Tank Fill Level)</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="fillFullBtn" type="button" class="fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-teal-500/20 border-teal-400 text-teal-200">
+              <i data-lucide="battery-full" class="w-4 h-4"></i>
+              <span>เต็มถัง (Full Tank)</span>
+            </button>
+            <button id="fillHalfBtn" type="button" class="fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-slate-900/70 border-slate-700 text-slate-300 hover:bg-slate-800">
+              <i data-lucide="battery-medium" class="w-4 h-4"></i>
+              <span>ครึ่งถัง (Half Tank)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Amount, Liters, Price per Liter -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="fuelAmount" class="block text-xs font-semibold text-slate-300 mb-1.5">จำนวนเงินที่จ่าย (บาท)</label>
+            <div class="relative">
+              <input id="fuelAmount" type="number" step="0.01" min="0" required placeholder="900" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold text-emerald-300" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">บาท</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="fuelLiters" class="text-xs font-semibold text-slate-300">จำนวนลิตร (ลิตร)</label>
+              <button id="calcLitersBtn" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">คำนวณอัตโนมัติ</button>
+            </div>
+            <div class="relative">
+              <input id="fuelLiters" type="number" step="0.01" min="0" required placeholder="30.5" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">ลิตร</span>
+            </div>
+          </div>
+          <div>
+            <label for="fuelPricePerL" class="block text-xs font-semibold text-slate-300 mb-1.5">ราคาต่อลิตร (บาท/ลิตร)</label>
+            <div class="relative">
+              <input id="fuelPricePerL" type="number" step="0.01" min="0" required placeholder="29.65" class="input-dark w-full rounded-xl pl-3.5 pr-14 py-2.5 text-base font-bold" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">฿/ลิตร</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Amount Chips -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-1">เติมด่วน:</span>
+          <button type="button" data-quick-fuel="500" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿500</button>
+          <button type="button" data-quick-fuel="800" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿800</button>
+          <button type="button" data-quick-fuel="900" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿900</button>
+          <button type="button" data-quick-fuel="1000" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿1,000</button>
+          <button type="button" data-quick-fuel="1200" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿1,200</button>
+          <button type="button" data-quick-fuel="1500" class="quick-fuel-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">฿1,500</button>
+        </div>
+
+        <!-- Optional Note -->
+        <div>
+          <label for="fuelNote" class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเหตุ / ปั๊มน้ำมัน / เส้นทาง (ไม่บังคับ)</label>
+          <input id="fuelNote" type="text" placeholder="เช่น บางจาก เทพารักษ์, วิ่งเคส รพ.รามาฯ" class="input-dark w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+
+        <!-- Live Efficiency Preview + Submit -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-700/70">
+          <div id="fuelLiveMetrics" class="text-xs text-slate-300 flex flex-wrap items-center gap-3">
+            <span>อัตราสิ้นเปลือง: <strong class="text-teal-300">— กม./ลิตร</strong></span>
+            <span>ต้นทุน: <strong class="text-sky-300">— บาท/กม.</strong></span>
+          </div>
+          <button id="saveFuelBtn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-teal-400 hover:from-sky-400 hover:to-teal-300 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="saveFuelBtnText">บันทึกลงตาราง (Save Fuel)</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- FORM 2: EXPRESSWAY ENTRY FORM (Single + Bulk Paste Auto-Accumulator) -->
+      <div id="expressSection" class="hidden space-y-4">
+        <form id="expressForm" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="milestone" class="w-4 h-4 text-amber-400"></i>
+                บันทึกค่าทางด่วนทีละรายการ (Single Toll)
+              </h2>
+              <p class="text-xs text-slate-400">ระบบรวมยอดสะสมให้อัตโนมัติ ไม่ต้องบวกเอง · ติ๊กตัดนอกงานได้</p>
+            </div>
+            <button id="clearExpressFormBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+              ล้างฟอร์ม
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="expressDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่จ่าย (Date)</label>
+              <input id="expressDate" type="date" required class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+            </div>
+            <div>
+              <label for="expressAmount" class="block text-xs font-semibold text-slate-300 mb-1.5">ค่าทางด่วนที่จ่าย (บาท)</label>
+              <div class="relative">
+                <input id="expressAmount" type="number" step="1" min="0" required placeholder="เช่น 50" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold text-amber-300" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">บาท</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Toll Chips -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">ราคาด่วน:</span>
+            <button type="button" data-quick-toll="25" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿25</button>
+            <button type="button" data-quick-toll="45" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿45</button>
+            <button type="button" data-quick-toll="50" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿50</button>
+            <button type="button" data-quick-toll="55" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿55</button>
+            <button type="button" data-quick-toll="60" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿60</button>
+            <button type="button" data-quick-toll="75" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿75</button>
+            <button type="button" data-quick-toll="80" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿80</button>
+            <button type="button" data-quick-toll="100" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200">฿100</button>
+            <button type="button" data-quick-toll="500" class="quick-toll-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200">฿500 Easy Pass</button>
+          </div>
+
+          <!-- Route / Gate Note -->
+          <div>
+            <label for="expressNote" class="block text-xs font-semibold text-slate-300 mb-1.5">ด่าน / เส้นทาง (Route / Gate)</label>
+            <input id="expressNote" type="text" placeholder="เช่น บูรพาวิถี, ศรีรัช, ฉลองรัช, เติม Easy Pass" class="input-dark w-full rounded-xl px-3.5 py-2 text-sm mb-2" />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-route-tag="บูรพาวิถี (Burapha Withi)" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">บูรพาวิถี</button>
+              <button type="button" data-route-tag="ศรีรัช (Si Rat)" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">ศรีรัช</button>
+              <button type="button" data-route-tag="ฉลองรัช (Chalong Rat)" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">ฉลองรัช</button>
+              <button type="button" data-route-tag="กาญจนาภิเษก (Kanchanaphisek)" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">กาญจนาภิเษก</button>
+              <button type="button" data-route-tag="มอเตอร์เวย์ (Motorway)" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">มอเตอร์เวย์</button>
+              <button type="button" data-route-tag="เติม Easy Pass / M-Pass" class="route-tag-chip text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">เติม Easy Pass</button>
+            </div>
+          </div>
+
+          <!-- Exclude Personal Toll Toggle -->
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 cursor-pointer select-none">
+            <input id="expressExcluded" type="checkbox" class="w-4 h-4 rounded accent-rose-500" />
+            <div>
+              <div class="text-xs font-bold text-rose-200">ตัดออก — ค่าทางด่วนนอกงาน / ส่วนตัว (Exclude from Work)</div>
+              <div class="text-[11px] text-slate-400">จะยังคงเก็บในตาราง แต่ไม่หักจากงบงาน ฿19,000</div>
+            </div>
+          </label>
+
+          <div class="flex justify-end pt-2 border-t border-slate-700/70">
+            <button id="saveExpressBtn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 hover:from-amber-400 hover:to-orange-300 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span id="saveExpressBtnText">บันทึกค่าทางด่วน (Save Toll)</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Bulk Paste Expressway Auto-Accumulator -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border-amber-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                วางรายการจากแอปทางด่วนเพื่อรวมยอดอัตโนมัติ (Bulk Paste &amp; Auto-Sum)
+              </h3>
+              <p class="text-[11px] text-slate-400">ก๊อปตัวเลขหรือข้อความจากแอปทางด่วนมาวางได้เลย เช่น <code class="text-amber-200">50, 45, 75, 60</code> หรือแยกบรรทัด <code class="text-amber-200">บูรพาวิถี 55</code></p>
+            </div>
+          </div>
+          <textarea id="bulkTollInput" rows="3" placeholder="วางรายการที่นี่ เช่น:&#10;บูรพาวิถี 55&#10;ศรีรัช 50&#10;ฉลองรัช 45&#10;หรือพิมพ์: 55, 50, 45, 60" class="input-dark w-full rounded-xl p-3 text-xs sm:text-sm font-mono"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="bulkTollPreview" class="text-xs text-slate-300">
+              ตรวจพบ: <strong class="text-amber-300">0 รายการ</strong> · ยอดรวมอัตโนมัติ: <strong class="text-white">฿0.00</strong>
+            </div>
+            <button id="saveBulkTollsBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>บันทึกทั้งหมดลงตาราง (Save All)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM 3: MANUAL TRIP / ROUTE LOG + EXCLUDE PERSONAL TRAVEL -->
+      <form id="tripForm" class="hidden glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="route" class="w-4 h-4 text-purple-400"></i>
+              บันทึกเส้นทางด้วยตนเอง &amp; ตัดระยะทางนอกงาน (Manual Trip Log)
+            </h2>
+            <p class="text-xs text-slate-400">กรอกจุดเริ่มต้น–ปลายทาง และระยะทางจริง จากนั้นติ๊ก "ตัดออก (นอกงาน)" เพื่อหักระยะและค่าน้ำมันส่วนตัวออกอัตโนมัติ</p>
+          </div>
+          <button id="clearTripFormBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+            ล้างฟอร์ม
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="tripDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่เดินทาง (Date)</label>
+            <input id="tripDate" type="date" required class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+          </div>
+          <div>
+            <label for="tripStart" class="block text-xs font-semibold text-slate-300 mb-1.5">จุดเริ่มต้น (Start Point)</label>
+            <input id="tripStart" type="text" required placeholder="เช่น บ้าน (เทพารักษ์)" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="tripDest" class="block text-xs font-semibold text-slate-300 mb-1.5">ปลายทาง (Destination)</label>
+            <input id="tripDest" type="text" required placeholder="เช่น ห้าง / รพ.รามาฯ" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <!-- Quick Start/Destination Presets -->
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="text-slate-400 mr-1">จุดเริ่มต้นด่วน:</span>
+          <button type="button" data-start-preset="บ้าน (เทพารักษ์)" class="start-preset-chip px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">บ้าน (เทพารักษ์)</button>
+          <button type="button" data-start-preset="ออฟฟิศ" class="start-preset-chip px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">ออฟฟิศ</button>
+          <span class="text-slate-400 ml-2 mr-1">ปลายทางด่วน:</span>
+          <button type="button" data-dest-preset="ธุระส่วนตัว / เที่ยว" class="dest-preset-chip px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200">ธุระส่วนตัว</button>
+          <button type="button" data-dest-preset="รพ.รามาธิบดี" class="dest-preset-chip px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">รพ.รามาฯ</button>
+          <button type="button" data-dest-preset="รพ.ศิริราช" class="dest-preset-chip px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">รพ.ศิริราช</button>
+          <button type="button" data-dest-preset="รพ.จุฬาลงกรณ์" class="dest-preset-chip px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">รพ.จุฬาฯ</button>
+        </div>
+
+        <!-- Manual Distance + x2 Round Trip + Estimated Fuel Cost Preview -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tripKm" class="text-xs font-semibold text-slate-300">ระยะทางที่วิ่ง (กม.)</label>
+              <button id="tripDoubleKmBtn" type="button" class="text-[11px] font-semibold text-purple-300 hover:text-purple-200">×2 ไป-กลับ</button>
+            </div>
+            <div class="relative">
+              <input id="tripKm" type="number" step="0.1" min="0" required placeholder="เช่น 28.5" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold text-purple-300" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">กม.</span>
+            </div>
+          </div>
+          <div id="tripCostEstimateBox" class="rounded-xl bg-slate-900/80 border border-slate-700/70 px-3.5 py-2.5 text-xs text-slate-300">
+            ค่าน้ำมันโดยประมาณ (Honda City 2012): <strong class="text-purple-300">฿0.00</strong>
+          </div>
+        </div>
+
+        <!-- Exclude Out-of-Work Checkbox -->
+        <label class="flex items-center gap-3 p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/35 cursor-pointer select-none">
+          <input id="tripExcluded" type="checkbox" checked class="w-4 h-4 rounded accent-rose-500" />
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-rose-200">ติ๊กตัดออก — เดินทางนอกงาน / ส่วนตัว (Exclude from Work)</div>
+            <div class="text-[11px] text-slate-400">เมื่อติ๊ก ระบบจะหักระยะทางและค่าน้ำมันโดยประมาณของทริปนี้ออกจากยอดงานและงบ ฿19,000 โดยอัตโนมัติ</div>
+          </div>
+        </label>
+
+        <div>
+          <label for="tripNote" class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเหตุเพิ่มเติม (ไม่บังคับ)</label>
+          <input id="tripNote" type="text" placeholder="เช่น ขับไปกินข้าววันเสาร์, แวะซื้อของ" class="input-dark w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-700/70">
+          <button id="saveTripBtn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-400 hover:from-purple-400 hover:to-fuchsia-300 text-slate-950 font-bold text-sm shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="saveTripBtnText">บันทึกเส้นทาง (Save Trip)</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Recent Entries Snapshot -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-200">บันทึกล่าสุด (Recent Entries)</h3>
+          <button id="goToTableLink" type="button" class="text-xs font-semibold text-sky-400 hover:text-sky-300">ดูตารางทั้งหมด →</button>
+        </div>
+        <div id="recentEntriesList" class="space-y-2 text-xs text-slate-400">
+          <div class="text-center py-4 text-slate-500">ยังไม่มีรายการบันทึกในเดือนที่เลือก — กรอกข้อมูลด้านบนเพื่อเริ่มต้น</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ACCUMULATED TABLE ==================== -->
+    <section id="view-table" class="tab-view hidden space-y-4">
+      <!-- Summary KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] text-slate-400">ระยะทางงานสุทธิ (Net Work km)</div>
+          <div id="tblTotalKm" class="text-lg font-extrabold text-white mt-0.5">0.0 กม.</div>
+          <div id="tblTotalLiters" class="text-[11px] text-teal-300 mt-0.5">0.00 ลิตร · ตัดออก 0.0 กม.</div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] text-slate-400">ค่าน้ำมันงานสุทธิ (Net Fuel)</div>
+          <div id="tblTotalFuel" class="text-lg font-extrabold text-sky-300 mt-0.5">฿0.00</div>
+          <div id="tblFuelCount" class="text-[11px] text-slate-400 mt-0.5">0 ครั้ง</div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] text-slate-400">ค่าทางด่วนงาน (Work Express)</div>
+          <div id="tblTotalExpress" class="text-lg font-extrabold text-amber-300 mt-0.5">฿0.00</div>
+          <div id="tblExpressCount" class="text-[11px] text-slate-400 mt-0.5">0 ครั้ง</div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] text-slate-400">ยอดงานสุทธิรวม (Net Total)</div>
+          <div id="tblGrandTotal" class="text-lg font-extrabold text-emerald-300 mt-0.5">฿0.00</div>
+          <div id="tblRemainBudget" class="text-[11px] text-slate-400 mt-0.5">เหลือ ฿19,000</div>
+        </div>
+      </div>
+
+      <!-- Filter & Export Toolbar -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-type-filter="all" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">ทั้งหมด</button>
+            <button data-type-filter="fuel" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">น้ำมัน ⛽</button>
+            <button data-type-filter="expressway" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">ทางด่วน 🛣️</button>
+            <button data-type-filter="trip" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">เส้นทาง 🚗</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleSortBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+              <span id="sortLabel">เก่า → ใหม่</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-900/90 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-700">
+                <th class="py-2.5 px-3">วันที่</th>
+                <th class="py-2.5 px-3">ประเภท</th>
+                <th class="py-2.5 px-3">ระยะทาง / เส้นทาง</th>
+                <th class="py-2.5 px-3 text-center">ตัดนอกงาน</th>
+                <th class="py-2.5 px-3 text-right">ลิตร &amp; ฿/ลิตร</th>
+                <th class="py-2.5 px-3 text-right">จำนวนเงิน</th>
+                <th class="py-2.5 px-3 text-right">สะสมงาน (฿)</th>
+                <th class="py-2.5 px-3 text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody" class="divide-y divide-slate-800/80">
+              <tr>
+                <td colspan="8" class="py-8 text-center text-slate-500">ยังไม่มีข้อมูลในตาราง</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DEEP BUDGET ANALYTICS ==================== -->
+    <section id="view-analytics" class="tab-view hidden space-y-4">
+      <!-- Honda City 2012 Performance & Probable Range Benchmark Card -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border-teal-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="car" class="w-5 h-5 text-teal-400"></i>
+              สมรรถนะ &amp; ค่าประเมิน Honda City 2012 (1.5 i-VTEC · ถัง 42 ลิตร)
+            </h2>
+            <p class="text-xs text-slate-400">เทียบอัตราสิ้นเปลืองจริงของคุณกับเกณฑ์รถรุ่นนี้ (สเปคโรงงาน 15.2–15.5 กม./ลิตร · วิ่งจริงในไทย 10–15 กม./ลิตร)</p>
+          </div>
+          <span id="hondaRatingBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+            เกณฑ์อ้างอิง: 12.5 กม./ลิตร
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">อัตราสิ้นเปลืองของคุณ</div>
+            <div id="hondaActualKmL" class="text-lg font-extrabold text-teal-300 mt-0.5">— กม./ลิตร</div>
+            <div id="hondaVsSpec" class="text-[11px] text-slate-400 mt-0.5">ใช้ค่ากลาง 12.5 กม./ลิตร</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">ระยะทางคาดการณ์เต็มถัง (42L)</div>
+            <div id="hondaFullRange" class="text-lg font-extrabold text-sky-300 mt-0.5">~525 กม.</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">สเปคสูงสุด ~636 กม.</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">ระยะทางคาดการณ์ครึ่งถัง (21L)</div>
+            <div id="hondaHalfRange" class="text-lg font-extrabold text-white mt-0.5">~263 กม.</div>
+            <div id="hondaCostPerKmEst" class="text-[11px] text-slate-400 mt-0.5">เฉลี่ย ~฿2.37 / กม.</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">ตัดระยะนอกงานออกแล้ว</div>
+            <div id="hondaExcludedKm" class="text-lg font-extrabold text-rose-300 mt-0.5">0.0 กม.</div>
+            <div id="hondaExcludedCost" class="text-[11px] text-slate-400 mt-0.5">หักค่าน้ำมัน -฿0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deep 19,000 Budget Health Card -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-5 h-5 text-sky-400"></i>
+              วิเคราะห์งบเดินทาง &amp; เบี้ยเลี้ยง ฿<span id="anBudgetTitle">19,000</span>
+            </h2>
+            <p class="text-xs text-slate-400">คำนวณจากยอดงานสุทธิ (หักทริป/ทางด่วนนอกงานที่ติ๊กไว้ออกแล้ว)</p>
+          </div>
+          <span id="anStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            อยู่ในเกณฑ์ดี (On Track)
+          </span>
+        </div>
+
+        <!-- 4 Deep Budget KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="text-[11px] text-slate-400">งบคงเหลือ (Remaining)</div>
+            <div id="anRemaining" class="text-xl font-extrabold text-emerald-400 mt-1">฿19,000</div>
+            <div id="anRemainingPct" class="text-[11px] text-slate-400 mt-0.5">เหลือ 100.0% ของงบ</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="text-[11px] text-slate-400">อัตราใช้เฉลี่ย/วัน (Burn Rate)</div>
+            <div id="anBurnRate" class="text-xl font-extrabold text-sky-300 mt-1">฿0 / วัน</div>
+            <div id="anSafeDaily" class="text-[11px] text-slate-400 mt-0.5">ใช้งบได้อีก ฿655/วัน</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="text-[11px] text-slate-400">คาดการณ์สิ้นเดือน (Projected)</div>
+            <div id="anProjected" class="text-xl font-extrabold text-white mt-1">฿0</div>
+            <div id="anProjectedNote" class="text-[11px] text-slate-400 mt-0.5">ประเมินจากอัตราปัจจุบัน</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="text-[11px] text-slate-400">ต้นทุนงานรวมต่อ กม. (฿/กม.)</div>
+            <div id="anCostPerKm" class="text-xl font-extrabold text-amber-300 mt-1">— ฿/กม.</div>
+            <div id="anFuelEconomy" class="text-[11px] text-slate-400 mt-0.5">เฉลี่ย — กม./ลิตร</div>
+          </div>
+        </div>
+
+        <!-- Secondary Efficiency Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-slate-400">สัดส่วนค่าน้ำมัน vs ทางด่วน</span>
+            <strong id="anSplitRatio" class="text-slate-100">0% / 0%</strong>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-slate-400">ราคาน้ำมันเฉลี่ยที่จ่าย</span>
+            <strong id="anAvgFuelPrice" class="text-teal-300">— ฿/ลิตร</strong>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-slate-400">เต็มถัง vs ครึ่งถัง (ครั้ง)</span>
+            <strong id="anTankSplit" class="text-sky-300">เต็ม 0 · ครึ่ง 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">สัดส่วนงบ ฿<span class="chart-budget-num">19,000</span> (Budget Split)</h3>
+          <p class="text-[11px] text-slate-400 mb-3">เปรียบเทียบค่าน้ำมันงาน ค่าทางด่วนงาน และงบคงเหลือ</p>
+          <div class="relative h-64">
+            <canvas id="budgetDoughnutChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">ยอดใช้จ่ายสะสมเทียบเพดานงบ (Cumulative vs Cap)</h3>
+          <p class="text-[11px] text-slate-400 mb-3">เส้นประสีแดงคือเพดานงบ ฿<span class="chart-budget-num">19,000</span></p>
+          <div class="relative h-64">
+            <canvas id="cumulativeLineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">ค่าใช้จ่ายรายวัน: น้ำมัน + ทางด่วน</h3>
+          <p class="text-[11px] text-slate-400 mb-3">แยกสีชัดเจนระหว่างค่าน้ำมัน (ฟ้า) และค่าทางด่วน (ส้ม)</p>
+          <div class="relative h-64">
+            <canvas id="dailyStackedChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">ความประหยัด (กม./ลิตร) เทียบ Honda City 2012</h3>
+          <p class="text-[11px] text-slate-400 mb-3">เส้นประคือเกณฑ์โรงงาน 15.2 กม./ลิตร และค่ากลางในไทย 12.5 กม./ลิตร</p>
+          <div class="relative h-64">
+            <canvas id="efficiencyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Insights Panel -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-2.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-teal-400"></i>
+          สรุปข้อสังเกตจากข้อมูล (Auto Insights)
+        </h3>
+        <ul id="insightsList" class="space-y-2 text-xs sm:text-sm text-slate-300 list-disc pl-5">
+          <li>เริ่มบันทึกค่าน้ำมัน ค่าทางด่วน หรือเส้นทางในแท็บ "บันทึก" เพื่อให้ระบบวิเคราะห์เทียบงบ ฿19,000 และสมรรถนะ Honda City 2012</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: FUEL PRICE HISTORY ==================== -->
+    <section id="view-prices" class="tab-view hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="trending-down" class="w-4 h-4 text-teal-400"></i>
+              แนวโน้มราคาน้ำมันอ้างอิง (ก.ย. – ธ.ค. 2569)
+            </h2>
+            <p class="text-xs text-slate-400">สูงสุด 35.69 บาท (2 ต.ค.) → ล่าสุดทรงตัวที่ 29.60 บาท/ลิตร (1–2 ธ.ค. 2569)</p>
+          </div>
+          <span id="latestRefBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+            ล่าสุด: 29.60 ฿/ลิตร
+          </span>
+        </div>
+        <div class="relative h-64">
+          <canvas id="priceTrendChart"></canvas>
+        </div>
+      </div>
+
+      <form id="addPriceForm" class="glass-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">เพิ่มการปรับราคาน้ำมันใหม่ (Add Future Price Update)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input id="newPriceDate" type="date" required class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm" />
+          <input id="newPriceVal" type="number" step="0.01" min="0" required placeholder="ราคาใหม่ (บาท/ลิตร)" class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold" />
+          <input id="newPriceNote" type="text" placeholder="หมายเหตุ (ไม่บังคับ)" class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm" />
+          <button type="submit" class="rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs sm:text-sm py-2 px-4 transition">
+            + เพิ่มราคา
+          </button>
+        </div>
+      </form>
+
+      <div class="glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">ตารางประวัติการปรับราคาน้ำมัน</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-900/90 text-slate-400 text-[11px] uppercase border-b border-slate-700">
+                <th class="py-2.5 px-3">วันที่</th>
+                <th class="py-2.5 px-3 text-right">ปรับเปลี่ยน</th>
+                <th class="py-2.5 px-3 text-right">ราคา (บาท/ลิตร)</th>
+                <th class="py-2.5 px-3">รายละเอียด</th>
+              </tr>
+            </thead>
+            <tbody id="priceHistoryTableBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">ตั้งค่างบประมาณ &amp; สำรองข้อมูล</h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div>
+        <label for="budgetInput" class="block text-xs font-semibold text-slate-300 mb-1.5">งบเดินทางและค่าทางด่วนต่อเดือน (บาท)</label>
+        <div class="flex gap-2">
+          <input id="budgetInput" type="number" min="1000" step="500" value="19000" class="input-dark flex-1 rounded-xl px-3.5 py-2 text-sm font-bold" />
+          <button id="saveBudgetBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">บันทึกงบ</button>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <div class="text-xs font-semibold text-slate-300">สำรอง / นำเข้าข้อมูล (Backup &amp; Restore)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportJsonBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+            <i data-lucide="file-down" class="w-4 h-4 text-sky-400"></i>
+            <span>Download JSON</span>
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="file-up" class="w-4 h-4 text-teal-400"></i>
+            <span>Import JSON</span>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-800">
+        <button id="openClearAllConfirmBtn" type="button" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+          ล้างรายการบันทึกทั้งหมด (Clear All Records)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">ยืนยันการลบ</h3>
+      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-300">คุณต้องการลบรายการนี้ใช่หรือไม่?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">ยกเลิก</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-xs font-bold text-white">ยืนยันลบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="bg-slate-800 border border-sky-500/40 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toastText">บันทึกเรียบร้อย</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==================== CONSTANTS & HONDA CITY 2012 BENCHMARK ====================
+      const STORAGE_KEY = 'pj_fuel_travel_tracker_v2';
+      const LEGACY_KEY = 'pj_fuel_travel_tracker_v1';
+
+      const HONDA_CITY_2012 = {
+        name: 'Honda City 2012 (1.5 i-VTEC)',
+        tankLiters: 42,
+        officialKmL: 15.2,      // 6.6 L/100km (~15.15 - 15.5 km/L)
+        realWorldMin: 10.0,     // Heavy Bangkok traffic
+        realWorldMid: 12.5,     // Typical mixed Thailand driving
+        realWorldMax: 15.0      // Highway / steady cruise
+      };
+
+      const DEFAULT_FUEL_PRICES = [
+        { date: '2026-09-09', label: '9 ก.ย. 2569', delta: 0.80, prev: 33.29, price: 34.09, note: 'ปรับขึ้น +0.80 บาท/ลิตร' },
+        { date: '2026-09-15', label: '15 ก.ย. 2569', delta: 0.85, prev: 34.09, price: 34.94, note: 'ปรับขึ้น +0.85 บาท/ลิตร' },
+        { date: '2026-10-02', label: '2 ต.ค. 2569', delta: 0.75, prev: 34.94, price: 35.69, note: 'ปรับขึ้น +0.75 บาท/ลิตร (จุดสูงสุดรอบนี้)' },
+        { date: '2026-10-28', label: '28 ต.ค. 2569', delta: -2.19, prev: 35.69, price: 33.50, note: 'จากมาตรการลดภาษีสรรพสามิตและปรับเงินกองทุนน้ำมันฯ' },
+        { date: '2026-11-05', label: '5 พ.ย. 2569', delta: -0.70, prev: 33.50, price: 32.80, note: 'ปรับลง -0.70 บาท/ลิตร' },
+        { date: '2026-11-06', label: '6 พ.ย. 2569', delta: -1.00, prev: 32.80, price: 31.80, note: 'ปรับลง -1.00 บาท/ลิตร' },
+        { date: '2026-11-11', label: '11 พ.ย. 2569', delta: -0.50, prev: 31.80, price: 31.30, note: 'ปรับลง -0.50 บาท/ลิตร' },
+        { date: '2026-11-18', label: '18 พ.ย. 2569', delta: -0.50, prev: 31.30, price: 30.80, note: 'ตามมติ กบน.' },
+        { date: '2026-11-19', label: '19 พ.ย. 2569', delta: -0.70, prev: 30.80, price: 30.10, note: 'ปรับลง -0.70 บาท/ลิตร' },
+        { date: '2026-11-26', label: '26 พ.ย. 2569', delta: -0.50, prev: 30.10, price: 29.60, note: 'ปรับลง -0.50 บาท/ลิตร' },
+        { date: '2026-12-01', label: '1–2 ธ.ค. 2569', delta: 0.00, prev: 29.60, price: 29.60, note: 'ทรงตัวที่ 29.60 บาท/ลิตร (บางสถานีเช่นบางจากปรับลง 0.50 บาท สู่ 29.60 บาท ในวันที่ 1 ธ.ค. 2569)' }
+      ];
+
+      let state = {
+        budget: 19000,
+        records: [], // type: 'fuel' | 'expressway' | 'trip'
+        fuelPrices: [...DEFAULT_FUEL_PRICES],
+        activeTab: 'log',
+        activeForm: 'fuel', // 'fuel' | 'expressway' | 'trip'
+        kmMode: 'continue',
+        fillLevel: 'full',
+        monthFilter: '2026-12',
+        typeFilter: 'all',
+        sortAsc: true,
+        editingId: null
+      };
+
+      const charts = {
+        doughnut: null,
+        cumulative: null,
+        daily: null,
+        efficiency: null,
+        priceTrend: null
+      };
+
+      let pendingConfirmAction = null;
+
+      // ==================== STORAGE HELPERS ====================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              if (typeof parsed.budget === 'number' && parsed.budget > 0) state.budget = parsed.budget;
+              if (Array.isArray(parsed.records)) state.records = parsed.records;
+              if (Array.isArray(parsed.fuelPrices) && parsed.fuelPrices.length > 0) state.fuelPrices = parsed.fuelPrices;
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            budget: state.budget,
+            records: state.records,
+            fuelPrices: state.fuelPrices
+          }));
+        } catch (e) {}
+      }
+
+      // ==================== FORMAT & DATE HELPERS ====================
+      const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+      function formatThaiDate(isoDate) {
+        if (!isoDate) return '-';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const y = parseInt(parts[0], 10) + 543;
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        return `${d} ${THAI_MONTHS[m] || parts[1]} ${y}`;
+      }
+
+      function formatShortDate(isoDate) {
+        if (!isoDate) return '-';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        return `${d} ${THAI_MONTHS[m] || parts[1]}`;
+      }
+
+      function fmtMoney(n, decimals = 2) {
+        const val = Number.isFinite(n) ? n : 0;
+        return val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function fmtNum(n, decimals = 1) {
+        const val = Number.isFinite(n) ? n : 0;
+        return val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function getReferencePriceForDate(isoDate) {
+        const sorted = [...state.fuelPrices].sort((a, b) => a.date.localeCompare(b.date));
+        if (!sorted.length) return { price: 29.60, label: 'ค่าเริ่มต้น' };
+        let match = sorted[0];
+        for (const item of sorted) {
+          if (item.date <= isoDate) match = item;
+          else break;
+        }
+        return match;
+      }
+
+      function ensureMonthOption(ym) {
+        if (!ym || ym.length < 7) return;
+        const sel = document.getElementById('monthFilter');
+        const exists = Array.from(sel.options).some(o => o.value === ym);
+        if (!exists) {
+          const [y, m] = ym.split('-');
+          const opt = document.createElement('option');
+          opt.value = ym;
+          opt.textContent = `${THAI_MONTHS[parseInt(m, 10) - 1] || m} ${parseInt(y, 10) + 543}`;
+          sel.insertBefore(opt, sel.firstChild);
+        }
+      }
+
+      // ==================== CORE ANALYTICS & EXCLUSION ENGINE ====================
+      function getFilteredRecords() {
+        let list = [...state.records];
+        if (state.monthFilter !== 'ALL') {
+          list = list.filter(r => r.date && r.date.startsWith(state.monthFilter));
+        }
+        return list.sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+      }
+
+      function getLastFuelOdometer(excludeId = null) {
+        const fuels = state.records
+          .filter(r => r.type === 'fuel' && r.id !== excludeId)
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+        if (!fuels.length) return null;
+        return fuels[fuels.length - 1];
+      }
+
+      function computeTripKm(kmInput, kmMode, excludeId = null) {
+        const val = parseFloat(kmInput);
+        if (!Number.isFinite(val) || val < 0) return 0;
+        if (kmMode === 'reset') return val;
+        const last = getLastFuelOdometer(excludeId);
+        if (!last) return val;
+        const diff = val - (parseFloat(last.kmInput) || 0);
+        return diff > 0 ? diff : val;
+      }
+
+      // Compute effective km/L and average fuel price for personal trip fuel-cost deductions
+      function computeMetrics(records) {
+        const fuelRecs = records.filter(r => r.type === 'fuel');
+        const expressRecs = records.filter(r => r.type === 'expressway');
+        const tripRecs = records.filter(r => r.type === 'trip');
+
+        const grossFuelCost = fuelRecs.reduce((s, r) => s + (r.amount || 0), 0);
+        const grossFuelKm = fuelRecs.reduce((s, r) => s + (r.tripKm || 0), 0);
+        const totalLiters = fuelRecs.reduce((s, r) => s + (r.liters || 0), 0);
+
+        const actualKmPerL = (grossFuelKm > 0 && totalLiters > 0) ? (grossFuelKm / totalLiters) : null;
+        const effectiveKmPerL = actualKmPerL || HONDA_CITY_2012.realWorldMid;
+
+        const latestRefPrice = state.fuelPrices[state.fuelPrices.length - 1]?.price || 29.60;
+        const avgFuelPrice = totalLiters > 0 ? (grossFuelCost / totalLiters) : latestRefPrice;
+        const estCostPerKm = effectiveKmPerL > 0 ? (avgFuelPrice / effectiveKmPerL) : 0;
+
+        // Excluded non-work trips
+        const excludedTrips = tripRecs.filter(r => r.excluded);
+        const workManualTrips = tripRecs.filter(r => !r.excluded);
+        const excludedTripKm = excludedTrips.reduce((s, r) => s + (r.tripKm || 0), 0);
+        const excludedFuelDeduction = excludedTripKm * estCostPerKm;
+
+        // Expressway work vs excluded
+        const workExpressRecs = expressRecs.filter(r => !r.excluded);
+        const excludedExpressRecs = expressRecs.filter(r => r.excluded);
+        const grossExpressCost = expressRecs.reduce((s, r) => s + (r.amount || 0), 0);
+        const workExpressCost = workExpressRecs.reduce((s, r) => s + (r.amount || 0), 0);
+        const excludedExpressCost = excludedExpressRecs.reduce((s, r) => s + (r.amount || 0), 0);
+
+        // Net work figures
+        const netFuelCost = Math.max(0, grossFuelCost - excludedFuelDeduction);
+        const netWorkKm = grossFuelKm > 0
+          ? Math.max(0, grossFuelKm - excludedTripKm)
+          : workManualTrips.reduce((s, r) => s + (r.tripKm || 0), 0);
+
+        const netTotalSpent = netFuelCost + workExpressCost;
+        const grossTotalSpent = grossFuelCost + grossExpressCost;
+        const remaining = state.budget - netTotalSpent;
+
+        return {
+          fuelRecs,
+          expressRecs,
+          workExpressRecs,
+          excludedExpressRecs,
+          tripRecs,
+          excludedTrips,
+          grossFuelCost,
+          grossFuelKm,
+          totalLiters,
+          actualKmPerL,
+          effectiveKmPerL,
+          avgFuelPrice,
+          estCostPerKm,
+          excludedTripKm,
+          excludedFuelDeduction,
+          grossExpressCost,
+          workExpressCost,
+          excludedExpressCost,
+          netFuelCost,
+          netWorkKm,
+          netTotalSpent,
+          grossTotalSpent,
+          remaining
+        };
+      }
+
+      // ==================== BULK EXPRESSWAY PARSER ====================
+      function parseBulkTolls(rawText) {
+        if (!rawText || !rawText.trim()) return [];
+        const items = [];
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          // If line is comma/space separated numbers only like "50, 45, 75, 60"
+          if (/^[\d\s,฿+]+$/.test(line)) {
+            const nums = line.match(/\d+(?:\.\d+)?/g) || [];
+            nums.forEach(n => {
+              const val = parseFloat(n);
+              if (val > 0) items.push({ amount: val, note: 'ค่าทางด่วน (Bulk)' });
+            });
+          } else {
+            // Line with text + number, e.g. "บูรพาวิถี 55" or "02/12 ศรีรัช 50 บาท"
+            // Extract the last number on the line as the amount
+            const matches = [...line.matchAll(/(\d+(?:\.\d+)?)/g)];
+            if (matches.length) {
+              const lastNum = matches[matches.length - 1][1];
+              const val = parseFloat(lastNum);
+              if (val > 0) {
+                const note = line.replace(lastNum, '').replace(/บาท|฿/g, '').trim() || 'ค่าทางด่วน';
+                items.push({ amount: val, note });
+              }
+            }
+          }
+        });
+        return items;
+      }
+
+      function updateBulkTollPreview() {
+        const items = parseBulkTolls(document.getElementById('bulkTollInput').value);
+        const sum = items.reduce((s, x) => s + x.amount, 0);
+        document.getElementById('bulkTollPreview').innerHTML =
+          `ตรวจพบ: <strong class="text-amber-300">${items.length} รายการ</strong> · ยอดรวมอัตโนมัติ: <strong class="text-white">฿${fmtMoney(sum, 2)}</strong>`;
+      }
+
+      // ==================== FORM HELPERS ====================
+      function updateRefPriceUI(autoFillInput = false) {
+        const dateVal = document.getElementById('fuelDate').value || '2026-12-02';
+        const ref = getReferencePriceForDate(dateVal);
+        document.getElementById('refPriceDisplay').textContent = `฿${fmtMoney(ref.price, 2)} / ลิตร (${ref.label})`;
+        if (autoFillInput) {
+          document.getElementById('fuelPricePerL').value = ref.price.toFixed(2);
+          updateFuelFormPreview();
+        }
+      }
+
+      function updateFuelFormPreview() {
+        const kmVal = parseFloat(document.getElementById('fuelKm').value);
+        const amount = parseFloat(document.getElementById('fuelAmount').value);
+        const liters = parseFloat(document.getElementById('fuelLiters').value);
+
+        const tripKm = computeTripKm(kmVal, state.kmMode, state.editingId);
+        const existingTotalKm = getFilteredRecords()
+          .filter(r => r.type === 'fuel' && r.id !== state.editingId)
+          .reduce((s, r) => s + (r.tripKm || 0), 0);
+
+        const last = getLastFuelOdometer(state.editingId);
+        let hint = '';
+        if (state.kmMode === 'continue' && last) {
+          hint = ` (เทียบจากล่าสุด ${fmtNum(last.kmInput, 1)} กม.)`;
+        } else if (state.kmMode === 'reset') {
+          hint = ' (เริ่มนับใหม่)';
+        }
+
+        document.getElementById('kmPreviewText').innerHTML =
+          `ระยะทางรอบนี้: <strong class="text-sky-300">${fmtNum(tripKm, 1)} กม.</strong>${hint} · สะสม: <strong class="text-white">${fmtNum(existingTotalKm + tripKm, 1)} กม.</strong>`;
+
+        const kmPerL = (tripKm > 0 && liters > 0) ? (tripKm / liters) : null;
+        const bahtPerKm = (tripKm > 0 && amount > 0) ? (amount / tripKm) : null;
+
+        document.getElementById('fuelLiveMetrics').innerHTML = `
+          <span>อัตราสิ้นเปลือง: <strong class="text-teal-300">${kmPerL ? fmtNum(kmPerL, 2) + ' กม./ลิตร' : '— กม./ลิตร'}</strong></span>
+          <span>ต้นทุน: <strong class="text-sky-300">${bahtPerKm ? fmtMoney(bahtPerKm, 2) + ' บาท/กม.' : '— บาท/กม.'}</strong></span>
+        `;
+      }
+
+      function updateTripCostEstimate() {
+        const km = parseFloat(document.getElementById('tripKm').value) || 0;
+        const m = computeMetrics(getFilteredRecords());
+        const est = km * m.estCostPerKm;
+        const rateSrc = m.actualKmPerL ? `เฉลี่ยจริง ${fmtNum(m.actualKmPerL, 1)} กม./ลิตร` : `Honda City 2012 (${HONDA_CITY_2012.realWorldMid} กม./ลิตร)`;
+        document.getElementById('tripCostEstimateBox').innerHTML =
+          `ค่าน้ำมันโดยประมาณ (${rateSrc}): <strong class="text-purple-300">฿${fmtMoney(est, 2)}</strong>`;
+      }
+
+      function setKmMode(mode) {
+        state.kmMode = mode;
+        const contBtn = document.getElementById('kmModeContinue');
+        const resetBtn = document.getElementById('kmModeReset');
+        if (mode === 'continue') {
+          contBtn.className = 'km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition bg-sky-500 text-slate-950';
+          resetBtn.className = 'km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white';
+        } else {
+          resetBtn.className = 'km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition bg-amber-500 text-slate-950';
+          contBtn.className = 'km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white';
+        }
+        updateFuelFormPreview();
+      }
+
+      function setFillLevel(level) {
+        state.fillLevel = level;
+        const fullBtn = document.getElementById('fillFullBtn');
+        const halfBtn = document.getElementById('fillHalfBtn');
+        if (level === 'full') {
+          fullBtn.className = 'fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-teal-500/20 border-teal-400 text-teal-200';
+          halfBtn.className = 'fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-slate-900/70 border-slate-700 text-slate-300 hover:bg-slate-800';
+        } else {
+          halfBtn.className = 'fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-sky-500/20 border-sky-400 text-sky-200';
+          fullBtn.className = 'fill-level-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border font-semibold text-sm transition bg-slate-900/70 border-slate-700 text-slate-300 hover:bg-slate-800';
+        }
+      }
+
+      function switchFormType(type) {
+        state.activeForm = type;
+        document.getElementById('fuelForm').classList.toggle('hidden', type !== 'fuel');
+        document.getElementById('expressSection').classList.toggle('hidden', type !== 'expressway');
+        document.getElementById('tripForm').classList.toggle('hidden', type !== 'trip');
+
+        const baseOff = 'flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800';
+        document.getElementById('switchFuelBtn').className = type === 'fuel'
+          ? 'flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-sky-500/15 border-sky-400 text-sky-300 shadow-sm'
+          : baseOff;
+        document.getElementById('switchExpressBtn').className = type === 'expressway'
+          ? 'flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-amber-500/15 border-amber-400 text-amber-300 shadow-sm'
+          : baseOff;
+        document.getElementById('switchTripBtn').className = type === 'trip'
+          ? 'flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold text-xs sm:text-sm border transition bg-purple-500/15 border-purple-400 text-purple-300 shadow-sm'
+          : baseOff;
+
+        if (type === 'trip') updateTripCostEstimate();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow'
+            : 'tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800';
+        });
+
+        if (tabName === 'analytics') renderAnalyticsCharts();
+        else if (tabName === 'prices') renderPriceTrendChart();
+      }
+
+      // ==================== RENDER ALL VIEWS ====================
+      function renderAll() {
+        const records = getFilteredRecords();
+        const m = computeMetrics(records);
+        const budget = state.budget;
+        const pctUsed = budget > 0 ? (m.netTotalSpent / budget) * 100 : 0;
+
+        // Header & Budget Strip
+        document.getElementById('headerBudgetLabel').textContent = fmtMoney(budget, 0);
+        document.getElementById('anBudgetTitle').textContent = fmtMoney(budget, 0);
+        document.querySelectorAll('.chart-budget-num').forEach(el => el.textContent = fmtMoney(budget, 0));
+
+        document.getElementById('stripSpent').textContent = `฿${fmtMoney(m.netTotalSpent, 2)}`;
+        document.getElementById('stripFuel').textContent = `฿${fmtMoney(m.netFuelCost, 0)}`;
+        document.getElementById('stripExpress').textContent = `฿${fmtMoney(m.workExpressCost, 0)}`;
+
+        const stripRemainEl = document.getElementById('stripRemain');
+        stripRemainEl.textContent = `${m.remaining < 0 ? '-' : ''}฿${fmtMoney(Math.abs(m.remaining), 0)}`;
+        stripRemainEl.className = m.remaining < 0 ? 'text-rose-400' : (pctUsed > 80 ? 'text-amber-300' : 'text-emerald-400');
+
+        const pctEl = document.getElementById('stripPct');
+        pctEl.textContent = `${fmtNum(pctUsed, 1)}%`;
+        pctEl.className = pctUsed > 100
+          ? 'px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/20 text-rose-300'
+          : (pctUsed > 80
+            ? 'px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/20 text-amber-300'
+            : 'px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300');
+
+        const fuelBarW = budget > 0 ? Math.min(100, (m.netFuelCost / budget) * 100) : 0;
+        const expressBarW = budget > 0 ? Math.min(Math.max(0, 100 - fuelBarW), (m.workExpressCost / budget) * 100) : 0;
+        document.getElementById('barFuel').style.width = `${fuelBarW}%`;
+        document.getElementById('barExpress').style.width = `${expressBarW}%`;
+
+        // Excluded Strip Note
+        const hasExclusions = m.excludedTripKm > 0 || m.excludedExpressCost > 0;
+        const exclNote = document.getElementById('stripExcludedNote');
+        exclNote.classList.toggle('hidden', !hasExclusions);
+        if (hasExclusions) {
+          document.getElementById('stripExcludedText').textContent =
+            `หักนอกงานออกแล้ว: ${fmtNum(m.excludedTripKm, 1)} กม. (-฿${fmtMoney(m.excludedFuelDeduction, 0)}) · ทางด่วน -฿${fmtMoney(m.excludedExpressCost, 0)}`;
+          document.getElementById('stripGrossText').textContent = `ยอดจ่ายรวมจริง: ฿${fmtMoney(m.grossTotalSpent, 0)}`;
+        }
+
+        document.getElementById('tabTableCount').textContent = records.length;
+
+        renderRecentEntries(records, m);
+
+        // Table Summary Strip
+        document.getElementById('tblTotalKm').textContent = `${fmtNum(m.netWorkKm, 1)} กม.`;
+        document.getElementById('tblTotalLiters').textContent = `${fmtMoney(m.totalLiters, 2)} ลิตร · ตัดออก ${fmtNum(m.excludedTripKm, 1)} กม.`;
+        document.getElementById('tblTotalFuel').textContent = `฿${fmtMoney(m.netFuelCost, 2)}`;
+        document.getElementById('tblFuelCount').textContent = `${m.fuelRecs.length} ครั้ง (จ่ายจริง ฿${fmtMoney(m.grossFuelCost, 0)})`;
+        document.getElementById('tblTotalExpress').textContent = `฿${fmtMoney(m.workExpressCost, 2)}`;
+        document.getElementById('tblExpressCount').textContent = `${m.workExpressRecs.length} ครั้งงาน (${m.excludedExpressRecs.length} นอกงาน)`;
+        document.getElementById('tblGrandTotal').textContent = `฿${fmtMoney(m.netTotalSpent, 2)}`;
+        document.getElementById('tblRemainBudget').textContent = m.remaining >= 0
+          ? `เหลือ ฿${fmtMoney(m.remaining, 0)}`
+          : `เกินงบ ฿${fmtMoney(Math.abs(m.remaining), 0)}`;
+
+        renderRecordsTable(records, m);
+        renderHondaBenchmark(m);
+        renderAnalyticsSummary(records, m);
+        renderPriceHistoryTable();
+
+        if (state.activeTab === 'analytics') renderAnalyticsCharts();
+        if (state.activeTab === 'prices') renderPriceTrendChart();
+
+        updateFuelFormPreview();
+        updateTripCostEstimate();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderRecentEntries(records, m) {
+        const container = document.getElementById('recentEntriesList');
+        if (!records.length) {
+          container.innerHTML = `<div class="text-center py-4 text-slate-500">ยังไม่มีรายการบันทึกในเดือนที่เลือก — กรอกข้อมูลด้านบนเพื่อเริ่มต้น</div>`;
+          return;
+        }
+        const latest = [...records].reverse().slice(0, 4);
+        container.innerHTML = latest.map(r => {
+          if (r.type === 'fuel') {
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-slate-200 font-semibold">${formatThaiDate(r.date)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-semibold">น้ำมัน · ${r.fillLevel === 'full' ? 'เต็มถัง' : 'ครึ่งถัง'}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${fmtNum(r.tripKm, 1)} กม. · ${fmtMoney(r.liters, 2)} ลิตร @ ฿${fmtMoney(r.pricePerL, 2)}</div>
+                </div>
+                <div class="text-sm font-bold text-sky-300 shrink-0">฿${fmtMoney(r.amount, 2)}</div>
+              </div>
+            `;
+          } else if (r.type === 'expressway') {
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2.5 ${r.excluded ? 'opacity-65' : ''}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-slate-200 font-semibold">${formatThaiDate(r.date)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-semibold">ทางด่วน</span>
+                    ${r.excluded ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">ตัดนอกงาน</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${r.note || 'ค่าทางด่วน'}</div>
+                </div>
+                <div class="text-sm font-bold ${r.excluded ? 'line-through text-slate-400' : 'text-amber-300'} shrink-0">฿${fmtMoney(r.amount, 2)}</div>
+              </div>
+            `;
+          } else {
+            const estDeduct = (r.tripKm || 0) * m.estCostPerKm;
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-slate-200 font-semibold">${formatThaiDate(r.date)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 font-semibold">เส้นทาง</span>
+                    ${r.excluded ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">ตัดนอกงาน</span>` : `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">งาน</span>`}
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${r.startPoint} → ${r.destination} (${fmtNum(r.tripKm, 1)} กม.)</div>
+                </div>
+                <div class="text-xs font-bold ${r.excluded ? 'text-rose-300' : 'text-purple-300'} shrink-0">${r.excluded ? `-฿${fmtMoney(estDeduct, 0)}` : `${fmtNum(r.tripKm, 1)} กม.`}</div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      function renderRecordsTable(records, m) {
+        const tbody = document.getElementById('recordsTableBody');
+        let filtered = records;
+        if (state.typeFilter !== 'all') {
+          filtered = records.filter(r => r.type === state.typeFilter);
+        }
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">ไม่มีรายการที่ตรงกับตัวกรอง</td></tr>`;
+          return;
+        }
+
+        // Compute net work running total chronologically
+        let runningWork = 0;
+        const enriched = filtered.map(r => {
+          if (r.type === 'fuel') {
+            runningWork += (r.amount || 0);
+          } else if (r.type === 'expressway' && !r.excluded) {
+            runningWork += (r.amount || 0);
+          } else if (r.type === 'trip' && r.excluded) {
+            runningWork = Math.max(0, runningWork - ((r.tripKm || 0) * m.estCostPerKm));
+          }
+          return { ...r, runningTotal: runningWork };
+        });
+
+        const displayList = state.sortAsc ? enriched : [...enriched].reverse();
+
+        tbody.innerHTML = displayList.map(r => {
+          const isFuel = r.type === 'fuel';
+          const isExp = r.type === 'expressway';
+          const isTrip = r.type === 'trip';
+
+          let typeBadge = '';
+          let detailCell = '';
+          let excludeCell = `<span class="text-slate-600">—</span>`;
+          let literCell = `<span class="text-slate-500">—</span>`;
+          let amountCell = '';
+
+          if (isFuel) {
+            const kmPerL = (r.tripKm > 0 && r.liters > 0) ? (r.tripKm / r.liters) : null;
+            const bahtPerKm = (r.tripKm > 0 && r.amount > 0) ? (r.amount / r.tripKm) : null;
+            typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/20 text-sky-300">⛽ น้ำมัน</span>
+              <div class="text-[10px] text-slate-400 mt-0.5">${r.fillLevel === 'full' ? 'เต็มถัง' : 'ครึ่งถัง'}</div>`;
+            detailCell = `<div class="font-semibold text-slate-100">${fmtNum(r.tripKm, 1)} กม.
+                <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 ml-1">${r.kmMode === 'reset' ? 'รีเซ็ต' : 'นับต่อ ' + fmtNum(r.kmInput, 1)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">${kmPerL ? `${fmtNum(kmPerL, 2)} กม./ลิตร · ฿${fmtMoney(bahtPerKm, 2)}/กม.` : ''}${r.note ? ` · ${r.note}` : ''}</div>`;
+            literCell = `<div class="font-semibold text-slate-100">${fmtMoney(r.liters, 2)} ลิตร</div>
+              <div class="text-[11px] text-teal-300">฿${fmtMoney(r.pricePerL, 2)}/ลิตร</div>`;
+            amountCell = `<span class="font-bold text-sky-300">฿${fmtMoney(r.amount, 2)}</span>`;
+          } else if (isExp) {
+            typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/20 text-amber-300">🛣️ ทางด่วน</span>`;
+            detailCell = `<div class="font-medium ${r.excluded ? 'line-through text-slate-400' : 'text-slate-200'}">${r.note || 'ค่าผ่านทางพิเศษ'}</div>`;
+            excludeCell = `<label class="inline-flex items-center justify-center cursor-pointer" title="ติ๊กเพื่อตัดออก (นอกงาน)">
+              <input type="checkbox" data-toggle-excl="${r.id}" class="toggle-excl-cb w-4 h-4 accent-rose-500 cursor-pointer" ${r.excluded ? 'checked' : ''} />
+            </label>`;
+            amountCell = r.excluded
+              ? `<span class="line-through text-slate-500">฿${fmtMoney(r.amount, 2)}</span><div class="text-[10px] text-rose-300">ตัดออก</div>`
+              : `<span class="font-bold text-amber-300">฿${fmtMoney(r.amount, 2)}</span>`;
+          } else if (isTrip) {
+            const estCost = (r.tripKm || 0) * m.estCostPerKm;
+            typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-300">🚗 เส้นทาง</span>`;
+            detailCell = `<div class="font-semibold ${r.excluded ? 'text-rose-200' : 'text-slate-100'}">${r.startPoint} → ${r.destination}
+                <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-purple-200 ml-1">${fmtNum(r.tripKm, 1)} กม.</span>
+              </div>
+              <div class="text-[11px] text-slate-400">${r.note || (r.excluded ? 'เดินทางนอกงาน (หักระยะและค่าน้ำมันออก)' : 'เดินทางทำงาน')}</div>`;
+            excludeCell = `<label class="inline-flex items-center justify-center cursor-pointer" title="ติ๊กเพื่อตัดออก (นอกงาน)">
+              <input type="checkbox" data-toggle-excl="${r.id}" class="toggle-excl-cb w-4 h-4 accent-rose-500 cursor-pointer" ${r.excluded ? 'checked' : ''} />
+            </label>`;
+            amountCell = r.excluded
+              ? `<span class="font-bold text-rose-300">-฿${fmtMoney(estCost, 2)}</span><div class="text-[10px] text-slate-400">หักค่าน้ำมัน</div>`
+              : `<span class="text-slate-400 text-xs">~฿${fmtMoney(estCost, 0)}</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-800/40 transition ${r.excluded ? 'bg-rose-950/15' : ''}">
+              <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-200">${formatThaiDate(r.date)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${typeBadge}</td>
+              <td class="py-2.5 px-3 min-w-[180px]">${detailCell}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">${excludeCell}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">${literCell}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">${amountCell}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold text-slate-200">฿${fmtMoney(r.runningTotal, 2)}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button data-edit-id="${r.id}" type="button" title="แก้ไข" class="edit-rec-btn p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-del-id="${r.id}" type="button" title="ลบ" class="del-rec-btn p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-300">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ==================== HONDA CITY 2012 BENCHMARK RENDERER ====================
+      function renderHondaBenchmark(m) {
+        const eff = m.effectiveKmPerL;
+        const fullRange = eff * HONDA_CITY_2012.tankLiters;
+        const halfRange = eff * (HONDA_CITY_2012.tankLiters / 2);
+
+        document.getElementById('hondaActualKmL').textContent = m.actualKmPerL
+          ? `${fmtNum(m.actualKmPerL, 2)} กม./ลิตร`
+          : 'ยังไม่มีข้อมูลเติม';
+
+        const badge = document.getElementById('hondaRatingBadge');
+        if (!m.actualKmPerL) {
+          badge.textContent = `ใช้เกณฑ์อ้างอิง: ${HONDA_CITY_2012.realWorldMid} กม./ลิตร`;
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30';
+          document.getElementById('hondaVsSpec').textContent = 'ค่ากลางวิ่งจริงในไทย 10–15 กม./ลิตร';
+        } else if (m.actualKmPerL >= 14.0) {
+          badge.textContent = 'ประหยัดดีเยี่ยม (Top City 2012 Range)';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          document.getElementById('hondaVsSpec').textContent = `ใกล้เคียงสเปคโรงงาน (${HONDA_CITY_2012.officialKmL} กม./ลิตร)`;
+        } else if (m.actualKmPerL >= 10.0) {
+          badge.textContent = 'ปกติสำหรับ Honda City 2012';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          document.getElementById('hondaVsSpec').textContent = `อยู่ในช่วงใช้งานจริง 10–15 กม./ลิตร`;
+        } else {
+          badge.textContent = 'กินน้ำมันกว่าเกณฑ์ (< 10 กม./ลิตร)';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+          document.getElementById('hondaVsSpec').textContent = 'อาจรถติดหนัก หรือควรเช็คลมยาง/กรองอากาศ';
+        }
+
+        document.getElementById('hondaFullRange').textContent = `~${fmtNum(fullRange, 0)} กม.`;
+        document.getElementById('hondaHalfRange').textContent = `~${fmtNum(halfRange, 0)} กม.`;
+        document.getElementById('hondaCostPerKmEst').textContent = `เฉลี่ย ~฿${fmtMoney(m.estCostPerKm, 2)} / กม.`;
+        document.getElementById('hondaExcludedKm').textContent = `${fmtNum(m.excludedTripKm, 1)} กม.`;
+        document.getElementById('hondaExcludedCost').textContent = `หักค่าน้ำมัน -฿${fmtMoney(m.excludedFuelDeduction, 2)}`;
+      }
+
+      // ==================== ANALYTICS ENGINE ====================
+      function renderAnalyticsSummary(records, m) {
+        const budget = state.budget;
+        const pctUsed = budget > 0 ? (m.netTotalSpent / budget) * 100 : 0;
+        const remainPct = budget > 0 ? (m.remaining / budget) * 100 : 0;
+
+        const anRemEl = document.getElementById('anRemaining');
+        anRemEl.textContent = `${m.remaining < 0 ? '-' : ''}฿${fmtMoney(Math.abs(m.remaining), 0)}`;
+        anRemEl.className = m.remaining < 0 ? 'text-xl font-extrabold text-rose-400 mt-1' : 'text-xl font-extrabold text-emerald-400 mt-1';
+        document.getElementById('anRemainingPct').textContent = m.remaining >= 0
+          ? `เหลือ ${fmtNum(remainPct, 1)}% ของงบ`
+          : `เกินงบ ${fmtNum(Math.abs(remainPct), 1)}%`;
+
+        let daysElapsed = 1;
+        let daysInPeriod = 31;
+        if (state.monthFilter !== 'ALL') {
+          const [y, mo] = state.monthFilter.split('-').map(Number);
+          daysInPeriod = new Date(y, mo, 0).getDate();
+          const today = new Date('2026-12-02T12:00:00');
+          daysElapsed = (y === 2026 && mo === 12) ? Math.max(1, today.getDate()) : daysInPeriod;
+        } else if (records.length > 1) {
+          const d1 = new Date(records[0].date);
+          const d2 = new Date(records[records.length - 1].date);
+          daysElapsed = Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+          daysInPeriod = Math.max(30, daysElapsed);
+        }
+
+        const uniqueActiveDays = new Set(records.map(r => r.date)).size;
+        const burnDivisor = Math.max(daysElapsed, uniqueActiveDays, 1);
+        const dailyBurn = m.netTotalSpent / burnDivisor;
+        const daysLeft = Math.max(1, daysInPeriod - daysElapsed);
+        const safeDaily = m.remaining > 0 ? (m.remaining / daysLeft) : 0;
+        const projected = dailyBurn * daysInPeriod;
+
+        document.getElementById('anBurnRate').textContent = `฿${fmtMoney(dailyBurn, 0)} / วัน`;
+        document.getElementById('anSafeDaily').textContent = m.remaining > 0
+          ? `งบปลอดภัยอีก ฿${fmtMoney(safeDaily, 0)}/วัน (${daysLeft} วัน)`
+          : 'งบเกินเพดานแล้ว';
+
+        const projEl = document.getElementById('anProjected');
+        projEl.textContent = `฿${fmtMoney(projected, 0)}`;
+        projEl.className = projected > budget
+          ? 'text-xl font-extrabold text-rose-400 mt-1'
+          : (projected > budget * 0.85 ? 'text-xl font-extrabold text-amber-300 mt-1' : 'text-xl font-extrabold text-white mt-1');
+        document.getElementById('anProjectedNote').textContent = projected > budget
+          ? `คาดว่าเกินงบ ฿${fmtMoney(projected - budget, 0)}`
+          : `คาดว่าเหลือเก็บ ฿${fmtMoney(budget - projected, 0)}`;
+
+        const costPerKm = m.netWorkKm > 0 ? (m.netTotalSpent / m.netWorkKm) : null;
+        const fuelCostPerKm = m.netWorkKm > 0 ? (m.netFuelCost / m.netWorkKm) : null;
+
+        document.getElementById('anCostPerKm').textContent = costPerKm ? `฿${fmtMoney(costPerKm, 2)}/กม.` : '— ฿/กม.';
+        document.getElementById('anFuelEconomy').textContent = m.actualKmPerL
+          ? `เฉลี่ย ${fmtNum(m.actualKmPerL, 2)} กม./ลิตร (น้ำมัน ฿${fmtMoney(fuelCostPerKm, 2)}/กม.)`
+          : `อ้างอิง Honda City 2012 (~12.5 กม./ลิตร)`;
+
+        const fuelShare = m.netTotalSpent > 0 ? (m.netFuelCost / m.netTotalSpent) * 100 : 0;
+        const expShare = m.netTotalSpent > 0 ? (m.workExpressCost / m.netTotalSpent) * 100 : 0;
+        document.getElementById('anSplitRatio').textContent = `${fmtNum(fuelShare, 1)}% / ${fmtNum(expShare, 1)}%`;
+
+        document.getElementById('anAvgFuelPrice').textContent = m.totalLiters > 0 ? `฿${fmtMoney(m.avgFuelPrice, 2)} / ลิตร` : '— ฿/ลิตร';
+
+        const fullCount = m.fuelRecs.filter(r => r.fillLevel === 'full').length;
+        const halfCount = m.fuelRecs.filter(r => r.fillLevel === 'half').length;
+        document.getElementById('anTankSplit').textContent = `เต็ม ${fullCount} · ครึ่ง ${halfCount}`;
+
+        const statusEl = document.getElementById('anStatusBadge');
+        if (pctUsed > 100) {
+          statusEl.textContent = 'เกินงบประมาณ (Over Budget)';
+          statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        } else if (pctUsed > 80 || projected > budget) {
+          statusEl.textContent = 'ควรคุมจังหวะ (Watch Pace)';
+          statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        } else {
+          statusEl.textContent = 'อยู่ในเกณฑ์ดี (On Track)';
+          statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        }
+
+        const insights = [];
+        if (!records.length) {
+          insights.push(`เริ่มบันทึกค่าน้ำมัน ค่าทางด่วน หรือเส้นทางในแท็บ "บันทึก" เพื่อให้ระบบวิเคราะห์เทียบงบ ฿${fmtMoney(budget, 0)} และสมรรถนะ Honda City 2012`);
+        } else {
+          insights.push(`ยอดใช้จ่ายงานสุทธิ ฿${fmtMoney(m.netTotalSpent, 2)} (${fmtNum(pctUsed, 1)}% ของงบ ฿${fmtMoney(budget, 0)}) — คงเหลือ ${m.remaining >= 0 ? '฿' + fmtMoney(m.remaining, 2) : 'เกินงบ ฿' + fmtMoney(Math.abs(m.remaining), 2)}`);
+          if (m.excludedTripKm > 0 || m.excludedExpressCost > 0) {
+            insights.push(`หักรายการนอกงานออกแล้ว: ระยะทางส่วนตัว ${fmtNum(m.excludedTripKm, 1)} กม. (ประเมินค่าน้ำมัน -฿${fmtMoney(m.excludedFuelDeduction, 2)}) และค่าทางด่วนส่วนตัว -฿${fmtMoney(m.excludedExpressCost, 2)}`);
+          }
+          if (m.workExpressCost > 0) {
+            insights.push(`ค่าทางด่วนงานรวม ฿${fmtMoney(m.workExpressCost, 2)} จาก ${m.workExpressRecs.length} รายการ (คิดเป็น ${fmtNum(expShare, 1)}% ของรายจ่ายเดินทางงาน)`);
+          }
+          if (m.actualKmPerL) {
+            insights.push(`Honda City 2012 ของคุณทำได้เฉลี่ย ${fmtNum(m.actualKmPerL, 2)} กม./ลิตร (วิ่งเต็มถัง 42 ลิตรได้ราว ${fmtNum(m.actualKmPerL * 42, 0)} กม.)`);
+          }
+        }
+        document.getElementById('insightsList').innerHTML = insights.map(t => `<li>${t}</li>`).join('');
+      }
+
+      function destroyChart(key) {
+        if (charts[key]) {
+          charts[key].destroy();
+          charts[key] = null;
+        }
+      }
+
+      function renderAnalyticsCharts() {
+        const records = getFilteredRecords();
+        const m = computeMetrics(records);
+        const budget = state.budget;
+        const remaining = Math.max(0, budget - m.netTotalSpent);
+
+        const gridColor = 'rgba(148, 163, 184, 0.12)';
+        const tickColor = '#94a3b8';
+
+        // 1. Doughnut Chart
+        destroyChart('doughnut');
+        charts.doughnut = new Chart(document.getElementById('budgetDoughnutChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['ค่าน้ำมันงาน (Net Fuel)', 'ค่าทางด่วนงาน (Expressway)', 'งบคงเหลือ (Remaining)'],
+            datasets: [{
+              data: [Number(m.netFuelCost.toFixed(2)), Number(m.workExpressCost.toFixed(2)), Number(remaining.toFixed(2))],
+              backgroundColor: ['#38bdf8', '#fbbf24', '#1e293b'],
+              borderColor: ['#0ea5e9', '#f59e0b', '#334155'],
+              borderWidth: 2,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.label}: ฿${fmtMoney(ctx.raw, 2)}` } }
+            }
+          }
+        });
+
+        // Aggregate net work spend by date
+        const byDate = {};
+        records.forEach(r => {
+          if (!byDate[r.date]) byDate[r.date] = { fuel: 0, express: 0 };
+          if (r.type === 'fuel') byDate[r.date].fuel += r.amount;
+          else if (r.type === 'expressway' && !r.excluded) byDate[r.date].express += r.amount;
+          else if (r.type === 'trip' && r.excluded) byDate[r.date].fuel = Math.max(0, byDate[r.date].fuel - (r.tripKm * m.estCostPerKm));
+        });
+        const dates = Object.keys(byDate).sort();
+        const labels = dates.length ? dates.map(formatShortDate) : ['เริ่มต้น'];
+        let cum = 0;
+        const cumData = dates.length ? dates.map(d => {
+          cum += byDate[d].fuel + byDate[d].express;
+          return Number(cum.toFixed(2));
+        }) : [0];
+        const capData = labels.map(() => budget);
+
+        // 2. Cumulative Spend vs Budget Cap
+        destroyChart('cumulative');
+        charts.cumulative = new Chart(document.getElementById('cumulativeLineChart'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'ใช้จ่ายงานสะสม (฿)',
+                data: cumData,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.16)',
+                fill: true,
+                tension: 0.25,
+                pointRadius: 4,
+                pointBackgroundColor: '#38bdf8'
+              },
+              {
+                label: `เพดานงบ ฿${fmtMoney(budget, 0)}`,
+                data: capData,
+                borderColor: '#f43f5e',
+                borderDash: [6, 5],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: { beginAtZero: true, suggestedMax: budget * 1.05, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '฿' + v.toLocaleString() } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } }
+          }
+        });
+
+        // 3. Daily Stacked Bar
+        destroyChart('daily');
+        charts.daily = new Chart(document.getElementById('dailyStackedChart'), {
+          type: 'bar',
+          data: {
+            labels: dates.length ? dates.map(formatShortDate) : ['ยังไม่มีข้อมูล'],
+            datasets: [
+              { label: 'ค่าน้ำมันงาน (฿)', data: dates.length ? dates.map(d => Number(byDate[d].fuel.toFixed(2))) : [0], backgroundColor: '#38bdf8', borderRadius: 6 },
+              { label: 'ค่าทางด่วนงาน (฿)', data: dates.length ? dates.map(d => Number(byDate[d].express.toFixed(2))) : [0], backgroundColor: '#fbbf24', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '฿' + v.toLocaleString() } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } }
+          }
+        });
+
+        // 4. Efficiency vs Honda City 2012 Benchmark
+        const effLabels = m.fuelRecs.length ? m.fuelRecs.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
+        const kmLData = m.fuelRecs.length ? m.fuelRecs.map(r => (r.tripKm > 0 && r.liters > 0) ? Number((r.tripKm / r.liters).toFixed(2)) : 0) : [HONDA_CITY_2012.realWorldMid];
+
+        destroyChart('efficiency');
+        charts.efficiency = new Chart(document.getElementById('efficiencyChart'), {
+          type: 'line',
+          data: {
+            labels: effLabels,
+            datasets: [
+              {
+                label: 'อัตราสิ้นเปลืองจริง (กม./ลิตร)',
+                data: kmLData,
+                borderColor: '#2dd4bf',
+                backgroundColor: 'rgba(45, 212, 191, 0.16)',
+                fill: true,
+                tension: 0.25,
+                pointRadius: 5
+              },
+              {
+                label: 'สเปคโรงงาน City 2012 (15.2)',
+                data: effLabels.map(() => HONDA_CITY_2012.officialKmL),
+                borderColor: '#38bdf8',
+                borderDash: [5, 4],
+                borderWidth: 1.5,
+                pointRadius: 0
+              },
+              {
+                label: 'ค่ากลางวิ่งจริงในไทย (12.5)',
+                data: effLabels.map(() => HONDA_CITY_2012.realWorldMid),
+                borderColor: '#fbbf24',
+                borderDash: [4, 4],
+                borderWidth: 1.5,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: { beginAtZero: true, suggestedMax: 18, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => v + ' km/L' } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } }
+          }
+        });
+      }
+
+      // ==================== FUEL PRICE HISTORY TAB ====================
+      function renderPriceHistoryTable() {
+        const sorted = [...state.fuelPrices].sort((a, b) => b.date.localeCompare(a.date));
+        const latest = sorted[0];
+        if (latest) {
+          document.getElementById('latestRefBadge').textContent = `ล่าสุด: ${fmtMoney(latest.price, 2)} ฿/ลิตร`;
+        }
+        const tbody = document.getElementById('priceHistoryTableBody');
+        tbody.innerHTML = sorted.map(p => {
+          let deltaBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-700 text-slate-300">ทรงตัว 0.00</span>`;
+          if (p.delta > 0) deltaBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/20 text-rose-300">▲ +${fmtMoney(p.delta, 2)}</span>`;
+          else if (p.delta < 0) deltaBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/20 text-emerald-300">▼ ${fmtMoney(p.delta, 2)}</span>`;
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-slate-200">${p.label}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">${deltaBadge}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap font-bold text-teal-300">฿${fmtMoney(p.price, 2)}</td>
+              <td class="py-2.5 px-3 text-slate-400">${p.note || '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderPriceTrendChart() {
+        const sorted = [...state.fuelPrices].sort((a, b) => a.date.localeCompare(b.date));
+        const labels = sorted.map(p => p.label.replace(' 2569', ''));
+        const data = sorted.map(p => p.price);
+
+        destroyChart('priceTrend');
+        charts.priceTrend = new Chart(document.getElementById('priceTrendChart'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'ราคาน้ำมันอ้างอิง (บาท/ลิตร)',
+              data,
+              borderColor: '#2dd4bf',
+              backgroundColor: 'rgba(45, 212, 191, 0.15)',
+              fill: true,
+              tension: 0.2,
+              pointRadius: 5,
+              pointBackgroundColor: sorted.map(p => p.delta > 0 ? '#f43f5e' : (p.delta < 0 ? '#10b981' : '#38bdf8'))
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+              y: { suggestedMin: 28, suggestedMax: 37, grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: '#94a3b8', callback: v => '฿' + v } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: ctx => `฿${fmtMoney(ctx.raw, 2)} / ลิตร` } }
+            }
+          }
+        });
+      }
+
+      // ==================== CRUD ACTIONS ====================
+      function resetForms() {
+        state.editingId = null;
+        document.getElementById('editModeBanner').classList.add('hidden');
+        document.getElementById('saveFuelBtnText').textContent = 'บันทึกลงตาราง (Save Fuel)';
+        document.getElementById('saveExpressBtnText').textContent = 'บันทึกค่าทางด่วน (Save Toll)';
+        document.getElementById('saveTripBtnText').textContent = 'บันทึกเส้นทาง (Save Trip)';
+
+        document.getElementById('fuelKm').value = '';
+        document.getElementById('fuelAmount').value = '';
+        document.getElementById('fuelLiters').value = '';
+        document.getElementById('fuelNote').value = '';
+        updateRefPriceUI(true);
+
+        document.getElementById('expressAmount').value = '';
+        document.getElementById('expressNote').value = '';
+        document.getElementById('expressExcluded').checked = false;
+
+        document.getElementById('tripStart').value = '';
+        document.getElementById('tripDest').value = '';
+        document.getElementById('tripKm').value = '';
+        document.getElementById('tripNote').value = '';
+        document.getElementById('tripExcluded').checked = true;
+        updateTripCostEstimate();
+      }
+
+      function startEditRecord(id) {
+        const rec = state.records.find(r => r.id === id);
+        if (!rec) return;
+        state.editingId = id;
+        document.getElementById('editModeBanner').classList.remove('hidden');
+        switchTab('log');
+
+        if (rec.type === 'fuel') {
+          switchFormType('fuel');
+          document.getElementById('fuelDate').value = rec.date;
+          document.getElementById('fuelKm').value = rec.kmInput;
+          setKmMode(rec.kmMode || 'continue');
+          setFillLevel(rec.fillLevel || 'full');
+          document.getElementById('fuelAmount').value = rec.amount;
+          document.getElementById('fuelLiters').value = rec.liters;
+          document.getElementById('fuelPricePerL').value = rec.pricePerL;
+          document.getElementById('fuelNote').value = rec.note || '';
+          document.getElementById('saveFuelBtnText').textContent = 'อัปเดตรายการน้ำมัน (Update)';
+          updateRefPriceUI(false);
+          updateFuelFormPreview();
+        } else if (rec.type === 'expressway') {
+          switchFormType('expressway');
+          document.getElementById('expressDate').value = rec.date;
+          document.getElementById('expressAmount').value = rec.amount;
+          document.getElementById('expressNote').value = rec.note || '';
+          document.getElementById('expressExcluded').checked = Boolean(rec.excluded);
+          document.getElementById('saveExpressBtnText').textContent = 'อัปเดตค่าทางด่วน (Update)';
+        } else if (rec.type === 'trip') {
+          switchFormType('trip');
+          document.getElementById('tripDate').value = rec.date;
+          document.getElementById('tripStart').value = rec.startPoint || '';
+          document.getElementById('tripDest').value = rec.destination || '';
+          document.getElementById('tripKm').value = rec.tripKm || '';
+          document.getElementById('tripNote').value = rec.note || '';
+          document.getElementById('tripExcluded').checked = Boolean(rec.excluded);
+          document.getElementById('saveTripBtnText').textContent = 'อัปเดตเส้นทาง (Update)';
+          updateTripCostEstimate();
+        }
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        pendingConfirmAction = null;
+      }
+
+      // ==================== EXPORT / IMPORT ====================
+      function exportCsv() {
+        const records = getFilteredRecords();
+        if (!records.length) {
+          showToast('ยังไม่มีข้อมูลสำหรับ Export');
+          return;
+        }
+        const headers = ['Date', 'Type', 'Excluded_OutOfWork', 'Start_Point', 'Destination', 'Distance_Input_km', 'Km_Mode', 'Trip_km', 'Fill_Level', 'Liters', 'Price_Per_Liter_THB', 'Amount_THB', 'Note'];
+        const rows = records.map(r => [
+          r.date,
+          r.type,
+          r.excluded ? 'YES' : 'NO',
+          `"${(r.startPoint || '').replace(/"/g, '""')}"`,
+          `"${(r.destination || '').replace(/"/g, '""')}"`,
+          r.type === 'fuel' ? r.kmInput : '',
+          r.type === 'fuel' ? r.kmMode : '',
+          (r.type === 'fuel' || r.type === 'trip') ? r.tripKm : '',
+          r.type === 'fuel' ? r.fillLevel : '',
+          r.type === 'fuel' ? r.liters : '',
+          r.type === 'fuel' ? r.pricePerL : '',
+          r.amount || 0,
+          `"${(r.note || '').replace(/"/g, '""')}"`
+        ].join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fuel_travel_${state.monthFilter}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อย');
+      }
+
+      function exportJson() {
+        const blob = new Blob([JSON.stringify({ budget: state.budget, records: state.records, fuelPrices: state.fuelPrices }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fuel_travel_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('สำรองข้อมูล JSON เรียบร้อย');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        document.getElementById('goToTableLink').addEventListener('click', () => switchTab('table'));
+
+        // Month filter
+        document.getElementById('monthFilter').addEventListener('change', e => {
+          state.monthFilter = e.target.value;
+          renderAll();
+        });
+
+        // 3-Way Form Switcher
+        document.getElementById('switchFuelBtn').addEventListener('click', () => switchFormType('fuel'));
+        document.getElementById('switchExpressBtn').addEventListener('click', () => switchFormType('expressway'));
+        document.getElementById('switchTripBtn').addEventListener('click', () => switchFormType('trip'));
+        document.getElementById('cancelEditBtn').addEventListener('click', resetForms);
+
+        // Fuel date & reference price
+        document.getElementById('fuelDate').addEventListener('change', () => updateRefPriceUI(true));
+        document.getElementById('applyRefPriceBtn').addEventListener('click', () => {
+          updateRefPriceUI(true);
+          showToast('ใช้ราคาอ้างอิงแล้ว');
+        });
+
+        // Km mode & Fill level
+        document.getElementById('kmModeContinue').addEventListener('click', () => setKmMode('continue'));
+        document.getElementById('kmModeReset').addEventListener('click', () => setKmMode('reset'));
+        document.getElementById('fillFullBtn').addEventListener('click', () => setFillLevel('full'));
+        document.getElementById('fillHalfBtn').addEventListener('click', () => setFillLevel('half'));
+
+        ['fuelKm', 'fuelAmount', 'fuelLiters', 'fuelPricePerL'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateFuelFormPreview);
+        });
+
+        document.getElementById('calcLitersBtn').addEventListener('click', () => {
+          const amt = parseFloat(document.getElementById('fuelAmount').value);
+          const ppl = parseFloat(document.getElementById('fuelPricePerL').value);
+          if (amt > 0 && ppl > 0) {
+            document.getElementById('fuelLiters').value = (amt / ppl).toFixed(2);
+            updateFuelFormPreview();
+          } else {
+            showToast('กรุณากรอกจำนวนเงินและราคาต่อลิตรก่อน');
+          }
+        });
+
+        document.querySelectorAll('.quick-fuel-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const amt = parseFloat(btn.dataset.quickFuel);
+            document.getElementById('fuelAmount').value = amt;
+            const ppl = parseFloat(document.getElementById('fuelPricePerL').value);
+            if (ppl > 0) document.getElementById('fuelLiters').value = (amt / ppl).toFixed(2);
+            updateFuelFormPreview();
+          });
+        });
+
+        document.getElementById('fillExampleBtn').addEventListener('click', () => {
+          document.getElementById('fuelDate').value = '2026-12-02';
+          document.getElementById('fuelKm').value = '1225.6';
+          setKmMode('reset');
+          setFillLevel('full');
+          document.getElementById('fuelAmount').value = '900';
+          document.getElementById('fuelLiters').value = '30.5';
+          document.getElementById('fuelPricePerL').value = '29.65';
+          document.getElementById('fuelNote').value = 'ตัวอย่างการเติมน้ำมัน';
+          updateRefPriceUI(false);
+          updateFuelFormPreview();
+          showToast('กรอกข้อมูลตัวอย่างแล้ว กดบันทึกลงตารางได้เลย');
+        });
+
+        document.getElementById('clearFuelFormBtn').addEventListener('click', resetForms);
+
+        // Save Fuel Form
+        document.getElementById('fuelForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('fuelDate').value;
+          const kmInput = parseFloat(document.getElementById('fuelKm').value);
+          const amount = parseFloat(document.getElementById('fuelAmount').value);
+          const liters = parseFloat(document.getElementById('fuelLiters').value);
+          const pricePerL = parseFloat(document.getElementById('fuelPricePerL').value);
+          const note = document.getElementById('fuelNote').value.trim();
+          if (!date || !Number.isFinite(kmInput) || !Number.isFinite(amount) || !Number.isFinite(liters)) return;
+
+          const tripKm = computeTripKm(kmInput, state.kmMode, state.editingId);
+          const rec = {
+            id: state.editingId || ('fuel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            type: 'fuel',
+            date,
+            kmInput,
+            kmMode: state.kmMode,
+            tripKm,
+            fillLevel: state.fillLevel,
+            amount,
+            liters,
+            pricePerL: Number.isFinite(pricePerL) ? pricePerL : (liters > 0 ? amount / liters : 0),
+            note,
+            createdAt: Date.now()
+          };
+
+          if (state.editingId) {
+            const idx = state.records.findIndex(r => r.id === state.editingId);
+            if (idx !== -1) state.records[idx] = rec;
+            showToast('อัปเดตรายการน้ำมันเรียบร้อย');
+          } else {
+            state.records.push(rec);
+            showToast('บันทึกค่าน้ำมันลงตารางแล้ว');
+          }
+
+          const ym = date.slice(0, 7);
+          ensureMonthOption(ym);
+          if (state.monthFilter !== 'ALL' && state.monthFilter !== ym) {
+            state.monthFilter = ym;
+            document.getElementById('monthFilter').value = ym;
+          }
+
+          saveState();
+          resetForms();
+          renderAll();
+        });
+
+        // Expressway Quick Chips & Single Save
+        document.querySelectorAll('.quick-toll-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('expressAmount').value = btn.dataset.quickToll;
+          });
+        });
+        document.querySelectorAll('.route-tag-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('expressNote').value = btn.dataset.routeTag;
+          });
+        });
+        document.getElementById('clearExpressFormBtn').addEventListener('click', resetForms);
+
+        document.getElementById('expressForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('expressDate').value;
+          const amount = parseFloat(document.getElementById('expressAmount').value);
+          const note = document.getElementById('expressNote').value.trim();
+          const excluded = document.getElementById('expressExcluded').checked;
+          if (!date || !Number.isFinite(amount)) return;
+
+          const rec = {
+            id: state.editingId || ('exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            type: 'expressway',
+            date,
+            amount,
+            note: note || 'ค่าทางด่วน',
+            excluded,
+            createdAt: Date.now()
+          };
+
+          if (state.editingId) {
+            const idx = state.records.findIndex(r => r.id === state.editingId);
+            if (idx !== -1) state.records[idx] = rec;
+            showToast('อัปเดตค่าทางด่วนเรียบร้อย');
+          } else {
+            state.records.push(rec);
+            showToast('บันทึกค่าทางด่วนลงตารางแล้ว');
+          }
+
+          const ym = date.slice(0, 7);
+          ensureMonthOption(ym);
+          if (state.monthFilter !== 'ALL' && state.monthFilter !== ym) {
+            state.monthFilter = ym;
+            document.getElementById('monthFilter').value = ym;
+          }
+
+          saveState();
+          resetForms();
+          renderAll();
+        });
+
+        // Bulk Paste Expressway Auto-Accumulator
+        document.getElementById('bulkTollInput').addEventListener('input', updateBulkTollPreview);
+        document.getElementById('saveBulkTollsBtn').addEventListener('click', () => {
+          const items = parseBulkTolls(document.getElementById('bulkTollInput').value);
+          if (!items.length) {
+            showToast('ไม่พบตัวเลขค่าทางด่วนในข้อความที่วาง');
+            return;
+          }
+          const date = document.getElementById('expressDate').value || '2026-12-02';
+          const now = Date.now();
+          items.forEach((item, i) => {
+            state.records.push({
+              id: 'exp_' + (now + i) + '_' + Math.random().toString(36).slice(2, 5),
+              type: 'expressway',
+              date,
+              amount: item.amount,
+              note: item.note,
+              excluded: false,
+              createdAt: now + i
+            });
+          });
+          const sum = items.reduce((s, x) => s + x.amount, 0);
+          document.getElementById('bulkTollInput').value = '';
+          updateBulkTollPreview();
+          const ym = date.slice(0, 7);
+          ensureMonthOption(ym);
+          if (state.monthFilter !== 'ALL' && state.monthFilter !== ym) {
+            state.monthFilter = ym;
+            document.getElementById('monthFilter').value = ym;
+          }
+          saveState();
+          renderAll();
+          showToast(`บันทึกค่าทางด่วน ${items.length} รายการ (รวม ฿${fmtMoney(sum, 0)}) แล้ว`);
+        });
+
+        // Manual Trip Form
+        document.querySelectorAll('.start-preset-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('tripStart').value = btn.dataset.startPreset;
+          });
+        });
+        document.querySelectorAll('.dest-preset-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('tripDest').value = btn.dataset.destPreset;
+            if (btn.dataset.destPreset.includes('ส่วนตัว')) {
+              document.getElementById('tripExcluded').checked = true;
+            }
+          });
+        });
+        document.getElementById('tripKm').addEventListener('input', updateTripCostEstimate);
+        document.getElementById('tripDoubleKmBtn').addEventListener('click', () => {
+          const val = parseFloat(document.getElementById('tripKm').value);
+          if (val > 0) {
+            document.getElementById('tripKm').value = (val * 2).toFixed(1);
+            updateTripCostEstimate();
+          }
+        });
+        document.getElementById('clearTripFormBtn').addEventListener('click', resetForms);
+
+        document.getElementById('tripForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('tripDate').value;
+          const startPoint = document.getElementById('tripStart').value.trim();
+          const destination = document.getElementById('tripDest').value.trim();
+          const tripKm = parseFloat(document.getElementById('tripKm').value);
+          const excluded = document.getElementById('tripExcluded').checked;
+          const note = document.getElementById('tripNote').value.trim();
+          if (!date || !startPoint || !destination || !Number.isFinite(tripKm)) return;
+
+          const rec = {
+            id: state.editingId || ('trip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            type: 'trip',
+            date,
+            startPoint,
+            destination,
+            tripKm,
+            excluded,
+            amount: 0,
+            note,
+            createdAt: Date.now()
+          };
+
+          if (state.editingId) {
+            const idx = state.records.findIndex(r => r.id === state.editingId);
+            if (idx !== -1) state.records[idx] = rec;
+            showToast('อัปเดตเส้นทางเรียบร้อย');
+          } else {
+            state.records.push(rec);
+            showToast(excluded ? 'บันทึกและหักระยะทางนอกงานออกแล้ว' : 'บันทึกเส้นทางลงตารางแล้ว');
+          }
+
+          const ym = date.slice(0, 7);
+          ensureMonthOption(ym);
+          if (state.monthFilter !== 'ALL' && state.monthFilter !== ym) {
+            state.monthFilter = ym;
+            document.getElementById('monthFilter').value = ym;
+          }
+
+          saveState();
+          resetForms();
+          renderAll();
+        });
+
+        // Table Filters, Sort, Export, Inline Exclude Checkbox, Edit/Delete
+        document.querySelectorAll('.type-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.typeFilter = btn.dataset.typeFilter;
+            document.querySelectorAll('.type-filter-btn').forEach(b => {
+              const active = b.dataset.typeFilter === state.typeFilter;
+              b.className = active
+                ? 'type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950'
+                : 'type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white';
+            });
+            renderAll();
+          });
+        });
+
+        document.getElementById('toggleSortBtn').addEventListener('click', () => {
+          state.sortAsc = !state.sortAsc;
+          document.getElementById('sortLabel').textContent = state.sortAsc ? 'เก่า → ใหม่' : 'ใหม่ → เก่า';
+          renderAll();
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+        document.getElementById('recordsTableBody').addEventListener('change', e => {
+          const cb = e.target.closest('.toggle-excl-cb');
+          if (cb) {
+            const id = cb.dataset.toggleExcl;
+            const rec = state.records.find(r => r.id === id);
+            if (rec) {
+              rec.excluded = cb.checked;
+              saveState();
+              renderAll();
+              showToast(rec.excluded ? 'ตัดรายการนี้ออกจากงบงานแล้ว' : 'นำรายการนี้กลับมานับรวมในงบงานแล้ว');
+            }
+          }
+        });
+
+        document.getElementById('recordsTableBody').addEventListener('click', e => {
+          const editBtn = e.target.closest('.edit-rec-btn');
+          if (editBtn) {
+            startEditRecord(editBtn.dataset.editId);
+            return;
+          }
+          const delBtn = e.target.closest('.del-rec-btn');
+          if (delBtn) {
+            const id = delBtn.dataset.delId;
+            openConfirm('ยืนยันการลบรายการ', 'คุณต้องการลบรายการนี้ออกจากตารางและคำนวณงบใหม่ใช่หรือไม่?', () => {
+              state.records = state.records.filter(r => r.id !== id);
+              saveState();
+              renderAll();
+              showToast('ลบรายการเรียบร้อย');
+            });
+          }
+        });
+
+        // Add New Fuel Price Update
+        document.getElementById('addPriceForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('newPriceDate').value;
+          const price = parseFloat(document.getElementById('newPriceVal').value);
+          const note = document.getElementById('newPriceNote').value.trim();
+          if (!date || !Number.isFinite(price)) return;
+
+          const prevObj = getReferencePriceForDate(date);
+          const delta = Number((price - (prevObj?.price || price)).toFixed(2));
+          state.fuelPrices.push({
+            date,
+            label: formatThaiDate(date),
+            delta,
+            prev: prevObj?.price || price,
+            price,
+            note: note || (delta > 0 ? `ปรับขึ้น +${fmtMoney(delta, 2)} บาท/ลิตร` : (delta < 0 ? `ปรับลง ${fmtMoney(delta, 2)} บาท/ลิตร` : 'ทรงตัว'))
+          });
+          saveState();
+          document.getElementById('newPriceVal').value = '';
+          document.getElementById('newPriceNote').value = '';
+          renderAll();
+          showToast('เพิ่มราคาน้ำมันอ้างอิงเรียบร้อย');
+        });
+
+        // Settings Modal
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('budgetInput').value = state.budget;
+          document.getElementById('settingsModal').classList.remove('hidden');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.add('hidden');
+        });
+        document.getElementById('saveBudgetBtn').addEventListener('click', () => {
+          const val = parseFloat(document.getElementById('budgetInput').value);
+          if (Number.isFinite(val) && val > 0) {
+            state.budget = val;
+            saveState();
+            renderAll();
+            document.getElementById('settingsModal').classList.add('hidden');
+            showToast(`อัปเดตงบเป็น ฿${fmtMoney(val, 0)} แล้ว`);
+          }
+        });
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (Array.isArray(parsed.records)) {
+                state.records = parsed.records;
+                if (typeof parsed.budget === 'number' && parsed.budget > 0) state.budget = parsed.budget;
+                if (Array.isArray(parsed.fuelPrices) && parsed.fuelPrices.length) state.fuelPrices = parsed.fuelPrices;
+                saveState();
+                renderAll();
+                document.getElementById('settingsModal').classList.add('hidden');
+                showToast('นำเข้าข้อมูลเรียบร้อย');
+              } else {
+                showToast('ไฟล์ JSON ไม่ถูกต้อง');
+              }
+            } catch {
+              showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('openClearAllConfirmBtn').addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.add('hidden');
+          openConfirm('ล้างข้อมูลทั้งหมด', 'รายการค่าน้ำมัน ค่าทางด่วน และเส้นทางทั้งหมดจะถูกลบ (ประวัติราคาน้ำมันอ้างอิงจะยังคงอยู่)', () => {
+            state.records = [];
+            saveState();
+            renderAll();
+            showToast('ล้างข้อมูลทั้งหมดเรียบร้อย');
+          });
+        });
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+          closeConfirm();
+        });
+      }
+
+      // ==================== INIT ====================
+      function init() {
+        loadState();
+        const defaultDate = '2026-12-02';
+        document.getElementById('fuelDate').value = defaultDate;
+        document.getElementById('expressDate').value = defaultDate;
+        document.getElementById('tripDate').value = defaultDate;
+        document.getElementById('newPriceDate').value = defaultDate;
+
+        state.records.forEach(r => {
+          if (r.date) ensureMonthOption(r.date.slice(0, 7));
+        });
+
+        bindEvents();
+        updateRefPriceUI(true);
+        renderAll();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
