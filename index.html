@@ -143,6 +143,14 @@
   <!-- Main Content -->
   <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
 
+    <!-- All-Time Month Include/Omit Filter Bar (Visible when "All Time" is selected) -->
+    <div id="allTimeMonthFilterBar" class="hidden glass-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-sky-500/30">
+      <div class="flex flex-wrap items-center gap-1.5" id="allTimeMonthPills"></div>
+      <button id="resetAllTimeMonthsBtn" type="button" class="text-[11px] font-semibold text-teal-300 hover:text-teal-200 px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 shrink-0 transition">
+        เลือกทุกเดือน
+      </button>
+    </div>
+
     <!-- ==================== TAB 1: LOG ENTRY ==================== -->
     <section id="view-log" class="tab-view space-y-4">
       <!-- Editing Banner -->
@@ -214,7 +222,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="fuelKm" class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
               <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i>
-              ระยะทาง / เลขไมล์ (กม.)
+              ระยะทาง / เลขไมล์ (กม. · เว้นว่างได้ถ้าไม่ได้จด)
             </label>
             <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
               <button id="kmModeContinue" type="button" class="km-mode-btn px-3 py-1 rounded-md text-xs font-semibold transition bg-sky-500 text-slate-950">
@@ -227,7 +235,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
             <div class="relative">
-              <input id="fuelKm" type="number" step="0.1" min="0" required placeholder="เช่น 1225.6" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
+              <input id="fuelKm" type="number" step="0.1" min="0" placeholder="เช่น 1225.6 (หรือเว้นว่าง)" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
               <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">กม.</span>
             </div>
             <div id="kmPreviewText" class="text-xs text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 border border-slate-700/60">
@@ -262,18 +270,18 @@
           </div>
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label for="fuelLiters" class="text-xs font-semibold text-slate-300">จำนวนลิตร (ลิตร)</label>
+              <label for="fuelLiters" class="text-xs font-semibold text-slate-300">จำนวนลิตร (เว้นว่าง=คำนวณให้)</label>
               <button id="calcLitersBtn" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">คำนวณอัตโนมัติ</button>
             </div>
             <div class="relative">
-              <input id="fuelLiters" type="number" step="0.01" min="0" required placeholder="30.5" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
+              <input id="fuelLiters" type="number" step="0.01" min="0" placeholder="30.5 (ไม่บังคับ)" class="input-dark w-full rounded-xl pl-3.5 pr-12 py-2.5 text-base font-bold" />
               <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">ลิตร</span>
             </div>
           </div>
           <div>
             <label for="fuelPricePerL" class="block text-xs font-semibold text-slate-300 mb-1.5">ราคาต่อลิตร (บาท/ลิตร)</label>
             <div class="relative">
-              <input id="fuelPricePerL" type="number" step="0.01" min="0" required placeholder="29.65" class="input-dark w-full rounded-xl pl-3.5 pr-14 py-2.5 text-base font-bold" />
+              <input id="fuelPricePerL" type="number" step="0.01" min="0" placeholder="29.65" class="input-dark w-full rounded-xl pl-3.5 pr-14 py-2.5 text-base font-bold" />
               <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">฿/ลิตร</span>
             </div>
           </div>
@@ -1012,7 +1020,8 @@
         typeFilter: 'all',
         sortAsc: true,
         editingId: null,
-        selectedIds: new Set()
+        selectedIds: new Set(),
+        excludedMonths: new Set()
       };
 
       const charts = {
@@ -1123,13 +1132,15 @@
         let list = [...state.records];
         if (state.monthFilter !== 'ALL') {
           list = list.filter(r => r.date && r.date.startsWith(state.monthFilter));
+        } else if (state.excludedMonths.size > 0) {
+          list = list.filter(r => !r.date || !state.excludedMonths.has(r.date.slice(0, 7)));
         }
         return list.sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
       }
 
       function getLastFuelOdometer(excludeId = null) {
         const fuels = state.records
-          .filter(r => r.type === 'fuel' && r.id !== excludeId)
+          .filter(r => r.type === 'fuel' && r.id !== excludeId && r.kmInput != null && Number.isFinite(Number(r.kmInput)) && Number(r.kmInput) > 0)
           .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
         if (!fuels.length) return null;
         return fuels[fuels.length - 1];
@@ -1157,7 +1168,10 @@
         const grossFuelKm = fuelRecs.reduce((s, r) => s + (r.tripKm || 0), 0);
         const totalLiters = fuelRecs.reduce((s, r) => s + (r.liters || 0), 0);
 
-        const actualKmPerL = (grossFuelKm > 0 && totalLiters > 0) ? (grossFuelKm / totalLiters) : null;
+        const kmTrackedFuels = fuelRecs.filter(r => (r.tripKm || 0) > 0 && (r.liters || 0) > 0);
+        const trackedKmSum = kmTrackedFuels.reduce((s, r) => s + (r.tripKm || 0), 0);
+        const trackedLitersSum = kmTrackedFuels.reduce((s, r) => s + (r.liters || 0), 0);
+        const actualKmPerL = (trackedKmSum > 0 && trackedLitersSum > 0) ? (trackedKmSum / trackedLitersSum) : null;
         const effectiveKmPerL = actualKmPerL || HONDA_CITY_2012.realWorldMid;
 
         const latestRefPrice = state.fuelPrices[state.fuelPrices.length - 1]?.price || 29.60;
@@ -1477,7 +1491,27 @@
       }
 
       // ==================== RENDER ALL VIEWS ====================
+      function renderAllTimeMonthFilterBar() {
+        const bar = document.getElementById('allTimeMonthFilterBar');
+        const pillsWrap = document.getElementById('allTimeMonthPills');
+        if (!bar || !pillsWrap) return;
+        const isAll = state.monthFilter === 'ALL';
+        bar.classList.toggle('hidden', !isAll);
+        if (!isAll) return;
+
+        const months = getAvailableMonths();
+        pillsWrap.innerHTML = `<span class="text-[11px] font-semibold text-slate-400 mr-1">แสดงเดือน:</span>` + months.map(ym => {
+          const omitted = state.excludedMonths.has(ym);
+          const count = state.records.filter(r => r.date && r.date.startsWith(ym)).length;
+          const cls = omitted
+            ? 'alltime-month-pill px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-slate-900/80 border-slate-700 text-slate-500 line-through hover:text-slate-300'
+            : 'alltime-month-pill px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-sky-500/20 border-sky-400/60 text-sky-200 hover:bg-sky-500/30';
+          return `<button type="button" data-alltime-ym="${ym}" class="${cls}">${omitted ? '✕' : '✓'} ${formatMonthThaiLabel(ym)} <span class="opacity-70">(${count})</span></button>`;
+        }).join('');
+      }
+
       function renderAll() {
+        renderAllTimeMonthFilterBar();
         const records = getFilteredRecords();
         const m = computeMetrics(records);
         const budget = m.effectiveBudget;
@@ -1565,7 +1599,7 @@
                     <span class="text-slate-200 font-semibold">${formatThaiDate(r.date)}</span>
                     <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-semibold">น้ำมัน · ${r.fillLevel === 'full' ? 'เต็มถัง' : 'ครึ่งถัง'}</span>
                   </div>
-                  <div class="text-[11px] text-slate-400 truncate">${fmtNum(r.tripKm, 1)} กม. · ${fmtMoney(r.liters, 2)} ลิตร @ ฿${fmtMoney(r.pricePerL, 2)}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${r.tripKm > 0 ? fmtNum(r.tripKm, 1) + ' กม.' : 'ไม่ระบุ กม.'} · ${fmtMoney(r.liters, 2)} ลิตร @ ฿${fmtMoney(r.pricePerL, 2)}</div>
                 </div>
                 <div class="text-sm font-bold text-sky-300 shrink-0">฿${fmtMoney(r.amount, 2)}</div>
               </div>
@@ -1660,10 +1694,13 @@
             const bahtPerKm = (r.tripKm > 0 && r.amount > 0) ? (r.amount / r.tripKm) : null;
             typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/20 text-sky-300">⛽ น้ำมัน</span>
               <div class="text-[10px] text-slate-400 mt-0.5">${r.fillLevel === 'full' ? 'เต็มถัง' : 'ครึ่งถัง'}</div>`;
-            detailCell = `<div class="font-semibold text-slate-100">${fmtNum(r.tripKm, 1)} กม.
-                <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 ml-1">${r.kmMode === 'reset' ? 'รีเซ็ต' : 'นับต่อ ' + fmtNum(r.kmInput, 1)}</span>
-              </div>
-              <div class="text-[11px] text-slate-400">${kmPerL ? `${fmtNum(kmPerL, 2)} กม./ลิตร · ฿${fmtMoney(bahtPerKm, 2)}/กม.` : ''}${r.note ? ` · ${r.note}` : ''}</div>`;
+            detailCell = r.tripKm > 0
+              ? `<div class="font-semibold text-slate-100">${fmtNum(r.tripKm, 1)} กม.
+                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 ml-1">${r.kmMode === 'reset' ? 'รีเซ็ต' : 'นับต่อ ' + fmtNum(r.kmInput, 1)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400">${kmPerL ? `${fmtNum(kmPerL, 2)} กม./ลิตร · ฿${fmtMoney(bahtPerKm, 2)}/กม.` : ''}${r.note ? ` · ${r.note}` : ''}</div>`
+              : `<div class="font-semibold text-slate-300">ไม่ระบุระยะทาง (กม.)</div>
+                <div class="text-[11px] text-slate-400">${r.note || 'บันทึกเฉพาะยอดเงิน (ไม่นำมาเฉลี่ย กม./ลิตร)'}</div>`;
             literCell = `<div class="font-semibold text-slate-100">${fmtMoney(r.liters, 2)} ลิตร</div>
               <div class="text-[11px] text-teal-300">฿${fmtMoney(r.pricePerL, 2)}/ลิตร</div>`;
             amountCell = `<span class="font-bold text-sky-300">฿${fmtMoney(r.amount, 2)}</span>`;
@@ -1990,8 +2027,9 @@
         });
 
         // 4. Efficiency vs Honda City 2012 Benchmark
-        const effLabels = m.fuelRecs.length ? m.fuelRecs.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
-        const kmLData = m.fuelRecs.length ? m.fuelRecs.map(r => (r.tripKm > 0 && r.liters > 0) ? Number((r.tripKm / r.liters).toFixed(2)) : 0) : [HONDA_CITY_2012.realWorldMid];
+        const effFuels = m.fuelRecs.filter(r => r.tripKm > 0 && r.liters > 0);
+        const effLabels = effFuels.length ? effFuels.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
+        const kmLData = effFuels.length ? effFuels.map(r => Number((r.tripKm / r.liters).toFixed(2))) : [HONDA_CITY_2012.realWorldMid];
 
         destroyChart('efficiency');
         charts.efficiency = new Chart(document.getElementById('efficiencyChart'), {
@@ -2133,7 +2171,7 @@
         if (rec.type === 'fuel') {
           switchFormType('fuel');
           document.getElementById('fuelDate').value = rec.date;
-          document.getElementById('fuelKm').value = rec.kmInput;
+          document.getElementById('fuelKm').value = rec.kmInput != null ? rec.kmInput : '';
           setKmMode(rec.kmMode || 'continue');
           setFillLevel(rec.fillLevel || 'full');
           document.getElementById('fuelAmount').value = rec.amount;
@@ -2234,6 +2272,21 @@
           renderAll();
         });
 
+        document.getElementById('allTimeMonthPills').addEventListener('click', e => {
+          const btn = e.target.closest('.alltime-month-pill');
+          if (!btn) return;
+          const ym = btn.dataset.alltimeYm;
+          if (state.excludedMonths.has(ym)) state.excludedMonths.delete(ym);
+          else state.excludedMonths.add(ym);
+          renderAll();
+        });
+
+        document.getElementById('resetAllTimeMonthsBtn').addEventListener('click', () => {
+          state.excludedMonths.clear();
+          renderAll();
+          showToast('แสดงครบทุกเดือนแล้ว');
+        });
+
         // 3-Way Form Switcher
         document.getElementById('switchFuelBtn').addEventListener('click', () => switchFormType('fuel'));
         document.getElementById('switchExpressBtn').addEventListener('click', () => switchFormType('expressway'));
@@ -2294,30 +2347,38 @@
 
         document.getElementById('clearFuelFormBtn').addEventListener('click', resetForms);
 
-        // Save Fuel Form
+        // Save Fuel Form (Date + Amount required; km & liters optional!)
         document.getElementById('fuelForm').addEventListener('submit', e => {
           e.preventDefault();
           const date = document.getElementById('fuelDate').value;
-          const kmInput = parseFloat(document.getElementById('fuelKm').value);
+          const rawKm = document.getElementById('fuelKm').value.trim();
+          const kmInput = rawKm === '' ? null : parseFloat(rawKm);
           const amount = parseFloat(document.getElementById('fuelAmount').value);
-          const liters = parseFloat(document.getElementById('fuelLiters').value);
-          const pricePerL = parseFloat(document.getElementById('fuelPricePerL').value);
+          const rawLiters = document.getElementById('fuelLiters').value.trim();
+          const rawPpl = document.getElementById('fuelPricePerL').value.trim();
+          const refObj = getReferencePriceForDate(date);
+          const pricePerL = rawPpl !== '' && Number.isFinite(parseFloat(rawPpl)) ? parseFloat(rawPpl) : (refObj?.price || 29.60);
+          let liters = rawLiters !== '' && Number.isFinite(parseFloat(rawLiters)) ? parseFloat(rawLiters) : (pricePerL > 0 ? Number((amount / pricePerL).toFixed(2)) : 0);
           const note = document.getElementById('fuelNote').value.trim();
-          if (!date || !Number.isFinite(kmInput) || !Number.isFinite(amount) || !Number.isFinite(liters)) return;
+          if (!date || !Number.isFinite(amount) || amount <= 0) {
+            showToast('กรุณากรอกวันที่และจำนวนเงินที่จ่าย');
+            return;
+          }
 
-          const tripKm = computeTripKm(kmInput, state.kmMode, state.editingId);
+          const hasKm = kmInput !== null && Number.isFinite(kmInput) && kmInput > 0;
+          const tripKm = hasKm ? computeTripKm(kmInput, state.kmMode, state.editingId) : 0;
           const rec = {
             id: state.editingId || ('fuel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
             type: 'fuel',
             date,
-            kmInput,
-            kmMode: state.kmMode,
+            kmInput: hasKm ? kmInput : null,
+            kmMode: hasKm ? state.kmMode : 'none',
             tripKm,
             fillLevel: state.fillLevel,
             amount,
             liters,
-            pricePerL: Number.isFinite(pricePerL) ? pricePerL : (liters > 0 ? amount / liters : 0),
-            note,
+            pricePerL: pricePerL > 0 ? pricePerL : (liters > 0 ? amount / liters : 0),
+            note: note || (!hasKm ? 'บันทึกเฉพาะยอดเงิน (ไม่ได้จด กม.)' : ''),
             createdAt: Date.now()
           };
 
@@ -3133,8 +3194,9 @@
               }
             }, 500, 310);
 
-            const effLabels = m.fuelRecs.length ? m.fuelRecs.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
-            const kmLData = m.fuelRecs.length ? m.fuelRecs.map(r => (r.tripKm > 0 && r.liters > 0) ? Number((r.tripKm / r.liters).toFixed(2)) : 0) : [HONDA_CITY_2012.realWorldMid];
+            const effFuels = m.fuelRecs.filter(r => r.tripKm > 0 && r.liters > 0);
+            const effLabels = effFuels.length ? effFuels.map(r => formatShortDate(r.date)) : ['เกณฑ์อ้างอิง'];
+            const kmLData = effFuels.length ? effFuels.map(r => Number((r.tripKm / r.liters).toFixed(2))) : [HONDA_CITY_2012.realWorldMid];
             const imgEff = renderChartToDataUrl({
               type: 'line',
               data: {
