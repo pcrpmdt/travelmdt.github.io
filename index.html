@@ -1185,9 +1185,17 @@
 
         const netTotalSpent = netFuelCost + workExpressCost;
         const grossTotalSpent = grossFuelCost + grossExpressCost;
-        const remaining = state.budget - netTotalSpent;
+        let monthCount = 1;
+        if (state.monthFilter === 'ALL') {
+          const uniqueMonths = new Set(records.filter(r => r.date && r.date.length >= 7).map(r => r.date.slice(0, 7)));
+          monthCount = Math.max(1, uniqueMonths.size);
+        }
+        const effectiveBudget = state.budget * monthCount;
+        const remaining = effectiveBudget - netTotalSpent;
 
         return {
+          monthCount,
+          effectiveBudget,
           fuelRecs,
           expressRecs,
           topupRecs,
@@ -1472,13 +1480,14 @@
       function renderAll() {
         const records = getFilteredRecords();
         const m = computeMetrics(records);
-        const budget = state.budget;
+        const budget = m.effectiveBudget;
+        const budgetSuffix = m.monthCount > 1 ? ` (${m.monthCount} เดือน)` : '';
         const pctUsed = budget > 0 ? (m.netTotalSpent / budget) * 100 : 0;
 
         // Header & Budget Strip
-        document.getElementById('headerBudgetLabel').textContent = fmtMoney(budget, 0);
-        document.getElementById('anBudgetTitle').textContent = fmtMoney(budget, 0);
-        document.querySelectorAll('.chart-budget-num').forEach(el => el.textContent = fmtMoney(budget, 0));
+        document.getElementById('headerBudgetLabel').textContent = fmtMoney(budget, 0) + budgetSuffix;
+        document.getElementById('anBudgetTitle').textContent = fmtMoney(budget, 0) + budgetSuffix;
+        document.querySelectorAll('.chart-budget-num').forEach(el => el.textContent = fmtMoney(budget, 0) + budgetSuffix);
 
         document.getElementById('stripSpent').textContent = `฿${fmtMoney(m.netTotalSpent, 2)}`;
         document.getElementById('stripFuel').textContent = `฿${fmtMoney(m.netFuelCost, 0)}`;
@@ -1781,7 +1790,7 @@
 
       // ==================== ANALYTICS ENGINE ====================
       function renderAnalyticsSummary(records, m) {
-        const budget = state.budget;
+        const budget = m.effectiveBudget;
         const pctUsed = budget > 0 ? (m.netTotalSpent / budget) * 100 : 0;
         const remainPct = budget > 0 ? (m.remaining / budget) * 100 : 0;
 
@@ -1871,7 +1880,7 @@
       function renderAnalyticsCharts() {
         const records = getFilteredRecords();
         const m = computeMetrics(records);
-        const budget = state.budget;
+        const budget = m.effectiveBudget;
         const remaining = Math.max(0, budget - m.netTotalSpent);
 
         const gridColor = 'rgba(148, 163, 184, 0.12)';
