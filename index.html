@@ -382,22 +382,37 @@
           </div>
         </form>
 
-        <!-- Bulk Paste Expressway Auto-Accumulator -->
+        <!-- Bulk Paste Expressway Auto-Accumulator (Supports EXAT/Easy Pass 6-column TSV) -->
         <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border-amber-500/30">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
                 <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                วางรายการจากแอปทางด่วนเพื่อรวมยอดอัตโนมัติ (Bulk Paste &amp; Auto-Sum)
+                วางรายการจากแอปทางด่วน (แยก "ผ่านทาง" กับ "เติมเงิน" อัตโนมัติ)
               </h3>
-              <p class="text-[11px] text-slate-400">ก๊อปตัวเลขหรือข้อความจากแอปทางด่วนมาวางได้เลย เช่น <code class="text-amber-200">50, 45, 75, 60</code> หรือแยกบรรทัด <code class="text-amber-200">บูรพาวิถี 55</code></p>
+              <p class="text-[11px] text-slate-400">ก๊อปตารางจากแอป Easy Pass / ทางด่วนมาวางทั้งเดือนได้เลย ระบบแยก <strong class="text-amber-200">ผ่านทาง (หักงบ)</strong> กับ <strong class="text-indigo-300">เติมเงิน (ไม่นับซ้ำ)</strong> และดึงวันที่จริงให้อัตโนมัติ</p>
             </div>
           </div>
-          <textarea id="bulkTollInput" rows="3" placeholder="วางรายการที่นี่ เช่น:&#10;บูรพาวิถี 55&#10;ศรีรัช 50&#10;ฉลองรัช 45&#10;หรือพิมพ์: 55, 50, 45, 60" class="input-dark w-full rounded-xl p-3 text-xs sm:text-sm font-mono"></textarea>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div id="bulkTollPreview" class="text-xs text-slate-300">
-              ตรวจพบ: <strong class="text-amber-300">0 รายการ</strong> · ยอดรวมอัตโนมัติ: <strong class="text-white">฿0.00</strong>
+          <textarea id="bulkTollInput" rows="4" placeholder="วางตารางจากแอป Easy Pass ได้เลย เช่น:&#10;1	บางครุ 2 (ทางออก 1)	0	06/09/2026 09:43:54	ผ่านทาง	30&#10;6	ธ.ไทยพาณิชย์	42f5	15/09/2026 07:13:32	เติมเงิน	500&#10;หรือพิมพ์เลขง่ายๆ เช่น: 55, 50, 45" class="input-dark w-full rounded-xl p-3 text-xs sm:text-sm font-mono"></textarea>
+          <div id="bulkTollPreview" class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="flex items-center justify-between sm:block">
+              <span class="text-slate-400">ผ่านทางจริง (Paid):</span>
+              <div class="font-bold text-amber-300">0 รายการ · ฿0.00</div>
             </div>
+            <div class="flex items-center justify-between sm:block">
+              <span class="text-slate-400">เติมเงิน (Top-up · ไม่หักงบ):</span>
+              <div class="font-bold text-indigo-300">0 รายการ · ฿0.00</div>
+            </div>
+            <div class="flex items-center justify-between sm:block">
+              <span class="text-slate-400">ข้ามรายการ 0 บาท:</span>
+              <div class="font-bold text-slate-400">0 รายการ</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="bulkIncludeTopups" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-400" />
+              <span>เก็บประวัติ "เติมเงิน" ไว้ในตารางด้วย (ไม่นับซ้ำในงบ ฿19,000)</span>
+            </label>
             <button id="saveBulkTollsBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs flex items-center gap-1.5 transition">
               <i data-lucide="layers" class="w-3.5 h-3.5"></i>
               <span>บันทึกทั้งหมดลงตาราง (Save All)</span>
@@ -533,6 +548,7 @@
             <button data-type-filter="fuel" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">น้ำมัน ⛽</button>
             <button data-type-filter="expressway" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">ทางด่วน 🛣️</button>
             <button data-type-filter="trip" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">เส้นทาง 🚗</button>
+            <button data-type-filter="topup" type="button" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">เติมเงิน 💳</button>
           </div>
           <div class="flex items-center gap-2">
             <button id="toggleSortBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5">
@@ -762,6 +778,28 @@
             <tbody id="priceHistoryTableBody" class="divide-y divide-slate-800/80"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- Quick Backup & Restore Bar (Always visible, 1-tap JSON Download & Import) -->
+    <section class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="hard-drive-download" class="w-4 h-4 text-sky-400 shrink-0"></i>
+          <span>สำรองและนำเข้าข้อมูล (JSON Backup &amp; Restore)</span>
+        </div>
+        <p class="text-[11px] text-slate-400">ดาวน์โหลดไฟล์ <code class="text-sky-300">.json</code> เก็บไว้ หรือนำเข้าไฟล์เดิมกลับมาใช้งานต่อได้ทันที</p>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button id="quickExportJsonBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>Download Backup (.json)</span>
+        </button>
+        <label class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/40 text-teal-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+          <i data-lucide="file-up" class="w-4 h-4"></i>
+          <span>Import File (.json)</span>
+          <input id="quickImportJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
       </div>
     </section>
 
@@ -1005,7 +1043,9 @@
       function computeMetrics(records) {
         const fuelRecs = records.filter(r => r.type === 'fuel');
         const expressRecs = records.filter(r => r.type === 'expressway');
+        const topupRecs = records.filter(r => r.type === 'topup');
         const tripRecs = records.filter(r => r.type === 'trip');
+        const totalTopups = topupRecs.reduce((s, r) => s + (r.amount || 0), 0);
 
         const grossFuelCost = fuelRecs.reduce((s, r) => s + (r.amount || 0), 0);
         const grossFuelKm = fuelRecs.reduce((s, r) => s + (r.tripKm || 0), 0);
@@ -1044,6 +1084,8 @@
         return {
           fuelRecs,
           expressRecs,
+          topupRecs,
+          totalTopups,
           workExpressRecs,
           excludedExpressRecs,
           tripRecs,
@@ -1068,41 +1110,143 @@
         };
       }
 
-      // ==================== BULK EXPRESSWAY PARSER ====================
+      // ==================== BULK EXPRESSWAY PARSER (EXAT / EASY PASS READY) ====================
+      function parseThaiOrIsoDate(str) {
+        if (!str) return null;
+        // Match DD/MM/YYYY with optional HH:MM:SS
+        const m = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2})(?::\d{2})?)?/);
+        if (m) {
+          const dd = m[1].padStart(2, '0');
+          const mm = m[2].padStart(2, '0');
+          let yyyy = parseInt(m[3], 10);
+          if (yyyy > 2400) yyyy -= 543; // Convert Buddhist Era to CE
+          return { date: `${yyyy}-${mm}-${dd}`, time: m[4] || '' };
+        }
+        const iso = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (iso) return { date: `${iso[1]}-${iso[2]}-${iso[3]}`, time: '' };
+        return null;
+      }
+
       function parseBulkTolls(rawText) {
-        if (!rawText || !rawText.trim()) return [];
-        const items = [];
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const result = { paid: [], topups: [], zeroSkipped: 0 };
+        if (!rawText || !rawText.trim()) return result;
+
+        const defaultDate = document.getElementById('expressDate')?.value || '2026-12-02';
+        const lines = rawText.split(/\r?\n/).map(l => l.replace(/^\s+|\s+$/g, '')).filter(Boolean);
+
         lines.forEach(line => {
-          // If line is comma/space separated numbers only like "50, 45, 75, 60"
+          // Format A: Tab-separated EXAT / Easy Pass app export (typically 5-6 columns)
+          // e.g. "1\tบางครุ 2 (ทางออก 1)\t0\t06/09/2026 09:43:54\tผ่านทาง\t30"
+          // or   "16\t\tP18011\t17/09/2026 12:30:07\tเติมเงิน\t50"
+          if (line.includes('\t')) {
+            const cols = line.split('\t').map(c => c.trim());
+            const fullLineDate = parseThaiOrIsoDate(line);
+            const rawAmtStr = cols[cols.length - 1] || '';
+            const amt = parseFloat(rawAmtStr.replace(/[,฿บาท\s]/g, ''));
+            const isTopup = cols.some(c => c.includes('เติมเงิน') || /top[-\s]?up/i.test(c));
+            const isPaid = cols.some(c => c.includes('ผ่านทาง'));
+
+            if (Number.isFinite(amt)) {
+              if (amt === 0) {
+                result.zeroSkipped += 1;
+                return;
+              }
+              // Gate or Bank name is usually col[1] (when col[0] is row number)
+              const gateName = (cols.length >= 5 && /^\d+$/.test(cols[0])) ? (cols[1] || cols[2] || '') : (cols[0] || '');
+              const timeSuffix = fullLineDate?.time ? ` (${fullLineDate.time})` : '';
+              const recDate = fullLineDate?.date || defaultDate;
+
+              if (isTopup) {
+                result.topups.push({
+                  date: recDate,
+                  amount: amt,
+                  note: `${gateName || 'เติมเงิน Easy Pass'}${timeSuffix}`
+                });
+              } else if (isPaid || amt > 0) {
+                result.paid.push({
+                  date: recDate,
+                  amount: amt,
+                  note: `${gateName || 'ค่าทางด่วน'}${timeSuffix}`
+                });
+              }
+              return;
+            }
+          }
+
+          // Format B: Space-separated Easy Pass line containing ผ่านทาง / เติมเงิน
+          if (line.includes('ผ่านทาง') || line.includes('เติมเงิน')) {
+            const isTopup = line.includes('เติมเงิน');
+            const parsedDt = parseThaiOrIsoDate(line);
+            const amtMatch = line.match(/([\d,]+(?:\.\d+)?)\s*(?:บาท)?$/);
+            const amt = amtMatch ? parseFloat(amtMatch[1].replace(/,/g, '')) : NaN;
+            if (Number.isFinite(amt)) {
+              if (amt === 0) {
+                result.zeroSkipped += 1;
+                return;
+              }
+              let label = line
+                .replace(/^\d+\s+/, '')
+                .replace(/\d{1,2}\/\d{1,2}\/\d{4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?/, '')
+                .replace(/ผ่านทาง|เติมเงิน/g, '')
+                .replace(/([\d,]+(?:\.\d+)?)\s*(?:บาท)?$/, '')
+                .trim();
+              const timeSuffix = parsedDt?.time ? ` (${parsedDt.time})` : '';
+              const target = isTopup ? result.topups : result.paid;
+              target.push({
+                date: parsedDt?.date || defaultDate,
+                amount: amt,
+                note: `${label || (isTopup ? 'เติมเงิน Easy Pass' : 'ค่าทางด่วน')}${timeSuffix}`
+              });
+              return;
+            }
+          }
+
+          // Format C: Simple comma/space-separated numbers like "50, 45, 75, 60"
           if (/^[\d\s,฿+]+$/.test(line)) {
             const nums = line.match(/\d+(?:\.\d+)?/g) || [];
             nums.forEach(n => {
               const val = parseFloat(n);
-              if (val > 0) items.push({ amount: val, note: 'ค่าทางด่วน (Bulk)' });
+              if (val > 0) result.paid.push({ date: defaultDate, amount: val, note: 'ค่าทางด่วน (Bulk)' });
+              else if (val === 0) result.zeroSkipped += 1;
             });
-          } else {
-            // Line with text + number, e.g. "บูรพาวิถี 55" or "02/12 ศรีรัช 50 บาท"
-            // Extract the last number on the line as the amount
-            const matches = [...line.matchAll(/(\d+(?:\.\d+)?)/g)];
-            if (matches.length) {
-              const lastNum = matches[matches.length - 1][1];
-              const val = parseFloat(lastNum);
-              if (val > 0) {
-                const note = line.replace(lastNum, '').replace(/บาท|฿/g, '').trim() || 'ค่าทางด่วน';
-                items.push({ amount: val, note });
-              }
+            return;
+          }
+
+          // Format D: Simple text + number, e.g. "บูรพาวิถี 55"
+          const matches = [...line.matchAll(/([\d,]+(?:\.\d+)?)/g)];
+          if (matches.length) {
+            const lastStr = matches[matches.length - 1][1];
+            const val = parseFloat(lastStr.replace(/,/g, ''));
+            if (val > 0) {
+              const note = line.replace(lastStr, '').replace(/บาท|฿/g, '').trim() || 'ค่าทางด่วน';
+              result.paid.push({ date: defaultDate, amount: val, note });
+            } else if (val === 0) {
+              result.zeroSkipped += 1;
             }
           }
         });
-        return items;
+
+        return result;
       }
 
       function updateBulkTollPreview() {
-        const items = parseBulkTolls(document.getElementById('bulkTollInput').value);
-        const sum = items.reduce((s, x) => s + x.amount, 0);
-        document.getElementById('bulkTollPreview').innerHTML =
-          `ตรวจพบ: <strong class="text-amber-300">${items.length} รายการ</strong> · ยอดรวมอัตโนมัติ: <strong class="text-white">฿${fmtMoney(sum, 2)}</strong>`;
+        const parsed = parseBulkTolls(document.getElementById('bulkTollInput').value);
+        const paidSum = parsed.paid.reduce((s, x) => s + x.amount, 0);
+        const topupSum = parsed.topups.reduce((s, x) => s + x.amount, 0);
+        document.getElementById('bulkTollPreview').innerHTML = `
+          <div class="flex items-center justify-between sm:block">
+            <span class="text-slate-400">ผ่านทางจริง (Paid):</span>
+            <div class="font-bold text-amber-300">${parsed.paid.length} รายการ · ฿${fmtMoney(paidSum, 2)}</div>
+          </div>
+          <div class="flex items-center justify-between sm:block">
+            <span class="text-slate-400">เติมเงิน (Top-up · ไม่หักงบ):</span>
+            <div class="font-bold text-indigo-300">${parsed.topups.length} รายการ · ฿${fmtMoney(topupSum, 2)}</div>
+          </div>
+          <div class="flex items-center justify-between sm:block">
+            <span class="text-slate-400">ข้ามรายการ 0 บาท:</span>
+            <div class="font-bold text-slate-400">${parsed.zeroSkipped} รายการ</div>
+          </div>
+        `;
       }
 
       // ==================== FORM HELPERS ====================
@@ -1271,7 +1415,7 @@
         document.getElementById('tblTotalFuel').textContent = `฿${fmtMoney(m.netFuelCost, 2)}`;
         document.getElementById('tblFuelCount').textContent = `${m.fuelRecs.length} ครั้ง (จ่ายจริง ฿${fmtMoney(m.grossFuelCost, 0)})`;
         document.getElementById('tblTotalExpress').textContent = `฿${fmtMoney(m.workExpressCost, 2)}`;
-        document.getElementById('tblExpressCount').textContent = `${m.workExpressRecs.length} ครั้งงาน (${m.excludedExpressRecs.length} นอกงาน)`;
+        document.getElementById('tblExpressCount').textContent = `${m.workExpressRecs.length} ผ่านทาง${m.totalTopups > 0 ? ' · เติมเงิน ฿' + fmtMoney(m.totalTopups, 0) : ''}`;
         document.getElementById('tblGrandTotal').textContent = `฿${fmtMoney(m.netTotalSpent, 2)}`;
         document.getElementById('tblRemainBudget').textContent = m.remaining >= 0
           ? `เหลือ ฿${fmtMoney(m.remaining, 0)}`
@@ -1323,6 +1467,19 @@
                   <div class="text-[11px] text-slate-400 truncate">${r.note || 'ค่าทางด่วน'}</div>
                 </div>
                 <div class="text-sm font-bold ${r.excluded ? 'line-through text-slate-400' : 'text-amber-300'} shrink-0">฿${fmtMoney(r.amount, 2)}</div>
+              </div>
+            `;
+          } else if (r.type === 'topup') {
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-indigo-500/25 rounded-xl px-3 py-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-slate-200 font-semibold">${formatThaiDate(r.date)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">เติมเงิน Easy Pass</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate">${r.note || 'เติมเงิน (ไม่หักงบซ้ำ)'}</div>
+                </div>
+                <div class="text-sm font-bold text-indigo-300 shrink-0">+฿${fmtMoney(r.amount, 0)}</div>
               </div>
             `;
           } else {
@@ -1403,6 +1560,11 @@
             amountCell = r.excluded
               ? `<span class="line-through text-slate-500">฿${fmtMoney(r.amount, 2)}</span><div class="text-[10px] text-rose-300">ตัดออก</div>`
               : `<span class="font-bold text-amber-300">฿${fmtMoney(r.amount, 2)}</span>`;
+          } else if (r.type === 'topup') {
+            typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-500/20 text-indigo-300">💳 เติมเงิน</span>`;
+            detailCell = `<div class="font-medium text-indigo-200">${r.note || 'เติมเงิน Easy Pass'}</div>
+              <div class="text-[11px] text-slate-400">ยอดเติมเงิน (ไม่นับซ้ำในงบ ฿19,000)</div>`;
+            amountCell = `<span class="font-bold text-indigo-300">+฿${fmtMoney(r.amount, 2)}</span>`;
           } else if (isTrip) {
             const estCost = (r.tripKm || 0) * m.estCostPerKm;
             typeBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-300">🚗 เส้นทาง</span>`;
@@ -1565,7 +1727,8 @@
             insights.push(`หักรายการนอกงานออกแล้ว: ระยะทางส่วนตัว ${fmtNum(m.excludedTripKm, 1)} กม. (ประเมินค่าน้ำมัน -฿${fmtMoney(m.excludedFuelDeduction, 2)}) และค่าทางด่วนส่วนตัว -฿${fmtMoney(m.excludedExpressCost, 2)}`);
           }
           if (m.workExpressCost > 0) {
-            insights.push(`ค่าทางด่วนงานรวม ฿${fmtMoney(m.workExpressCost, 2)} จาก ${m.workExpressRecs.length} รายการ (คิดเป็น ${fmtNum(expShare, 1)}% ของรายจ่ายเดินทางงาน)`);
+            const topInfo = m.totalTopups > 0 ? ` · เติมเงิน Easy Pass รวม ฿${fmtMoney(m.totalTopups, 0)} (ส่วนต่างคงเหลือรอบนี้ ${m.totalTopups - m.grossExpressCost >= 0 ? '+' : ''}฿${fmtMoney(m.totalTopups - m.grossExpressCost, 0)})` : '';
+            insights.push(`ค่าทางด่วนงานรวม ฿${fmtMoney(m.workExpressCost, 2)} จาก ${m.workExpressRecs.length} รายการ (${fmtNum(expShare, 1)}% ของรายจ่ายเดินทางงาน)${topInfo}`);
           }
           if (m.actualKmPerL) {
             insights.push(`Honda City 2012 ของคุณทำได้เฉลี่ย ${fmtNum(m.actualKmPerL, 2)} กม./ลิตร (วิ่งเต็มถัง 42 ลิตรได้ราว ${fmtNum(m.actualKmPerL * 42, 0)} กม.)`);
@@ -2101,36 +2264,63 @@
         // Bulk Paste Expressway Auto-Accumulator
         document.getElementById('bulkTollInput').addEventListener('input', updateBulkTollPreview);
         document.getElementById('saveBulkTollsBtn').addEventListener('click', () => {
-          const items = parseBulkTolls(document.getElementById('bulkTollInput').value);
-          if (!items.length) {
-            showToast('ไม่พบตัวเลขค่าทางด่วนในข้อความที่วาง');
+          const parsed = parseBulkTolls(document.getElementById('bulkTollInput').value);
+          const includeTopups = document.getElementById('bulkIncludeTopups').checked;
+          const totalToSave = parsed.paid.length + (includeTopups ? parsed.topups.length : 0);
+          if (!totalToSave) {
+            showToast('ไม่พบรายการค่าทางด่วนหรือเติมเงินในข้อความที่วาง');
             return;
           }
-          const date = document.getElementById('expressDate').value || '2026-12-02';
           const now = Date.now();
-          items.forEach((item, i) => {
+          const seenMonths = new Set();
+
+          parsed.paid.forEach((item, i) => {
+            seenMonths.add(item.date.slice(0, 7));
             state.records.push({
               id: 'exp_' + (now + i) + '_' + Math.random().toString(36).slice(2, 5),
               type: 'expressway',
-              date,
+              date: item.date,
               amount: item.amount,
               note: item.note,
               excluded: false,
               createdAt: now + i
             });
           });
-          const sum = items.reduce((s, x) => s + x.amount, 0);
+
+          if (includeTopups) {
+            parsed.topups.forEach((item, i) => {
+              seenMonths.add(item.date.slice(0, 7));
+              state.records.push({
+                id: 'top_' + (now + parsed.paid.length + i) + '_' + Math.random().toString(36).slice(2, 5),
+                type: 'topup',
+                date: item.date,
+                amount: item.amount,
+                note: item.note,
+                excluded: false,
+                createdAt: now + parsed.paid.length + i
+              });
+            });
+          }
+
+          const paidSum = parsed.paid.reduce((s, x) => s + x.amount, 0);
+          const topupSum = parsed.topups.reduce((s, x) => s + x.amount, 0);
           document.getElementById('bulkTollInput').value = '';
           updateBulkTollPreview();
-          const ym = date.slice(0, 7);
-          ensureMonthOption(ym);
-          if (state.monthFilter !== 'ALL' && state.monthFilter !== ym) {
-            state.monthFilter = ym;
-            document.getElementById('monthFilter').value = ym;
+
+          seenMonths.forEach(ym => ensureMonthOption(ym));
+          if (seenMonths.size === 1) {
+            const onlyYm = [...seenMonths][0];
+            state.monthFilter = onlyYm;
+            document.getElementById('monthFilter').value = onlyYm;
+          } else if (seenMonths.size > 1) {
+            state.monthFilter = 'ALL';
+            document.getElementById('monthFilter').value = 'ALL';
           }
+
           saveState();
           renderAll();
-          showToast(`บันทึกค่าทางด่วน ${items.length} รายการ (รวม ฿${fmtMoney(sum, 0)}) แล้ว`);
+          const topMsg = (includeTopups && parsed.topups.length) ? ` · เติมเงิน ${parsed.topups.length} รายการ (฿${fmtMoney(topupSum, 0)})` : '';
+          showToast(`บันทึกผ่านทาง ${parsed.paid.length} รายการ (฿${fmtMoney(paidSum, 0)})${topMsg}`);
         });
 
         // Manual Trip Form
@@ -2298,8 +2488,7 @@
             showToast(`อัปเดตงบเป็น ฿${fmtMoney(val, 0)} แล้ว`);
           }
         });
-        document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
-        document.getElementById('importJsonInput').addEventListener('change', e => {
+        function handleImportJsonEvent(e) {
           const file = e.target.files?.[0];
           if (!file) return;
           const reader = new FileReader();
@@ -2310,10 +2499,11 @@
                 state.records = parsed.records;
                 if (typeof parsed.budget === 'number' && parsed.budget > 0) state.budget = parsed.budget;
                 if (Array.isArray(parsed.fuelPrices) && parsed.fuelPrices.length) state.fuelPrices = parsed.fuelPrices;
+                state.records.forEach(r => { if (r.date) ensureMonthOption(r.date.slice(0, 7)); });
                 saveState();
                 renderAll();
                 document.getElementById('settingsModal').classList.add('hidden');
-                showToast('นำเข้าข้อมูลเรียบร้อย');
+                showToast(`นำเข้าข้อมูล ${state.records.length} รายการเรียบร้อย`);
               } else {
                 showToast('ไฟล์ JSON ไม่ถูกต้อง');
               }
@@ -2323,7 +2513,12 @@
           };
           reader.readAsText(file);
           e.target.value = '';
-        });
+        }
+
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+        document.getElementById('quickExportJsonBtn').addEventListener('click', exportJson);
+        document.getElementById('importJsonInput').addEventListener('change', handleImportJsonEvent);
+        document.getElementById('quickImportJsonInput').addEventListener('change', handleImportJsonEvent);
 
         document.getElementById('openClearAllConfirmBtn').addEventListener('click', () => {
           document.getElementById('settingsModal').classList.add('hidden');
