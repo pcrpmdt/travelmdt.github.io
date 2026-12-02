@@ -562,11 +562,31 @@
           </div>
         </div>
 
+        <!-- Multi-Select Bulk Action Bar (Visible when >=1 row selected) -->
+        <div id="bulkDeleteBar" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-bold text-rose-200 flex items-center gap-2">
+            <i data-lucide="check-square" class="w-4 h-4 text-rose-400"></i>
+            <span>เลือกแล้ว <strong id="selectedCountLabel">0</strong> รายการ</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="clearSelectionBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+              ยกเลิกการเลือก
+            </button>
+            <button id="bulkDeleteBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white flex items-center gap-1.5 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>ลบรายการที่เลือก</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Responsive Table -->
         <div class="overflow-x-auto rounded-xl border border-slate-700/70">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-900/90 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-700">
+                <th class="py-2.5 px-2.5 text-center w-9">
+                  <input id="selectAllRowsCb" type="checkbox" title="เลือกทั้งหมดในหน้านี้" class="w-4 h-4 accent-sky-400 cursor-pointer" />
+                </th>
                 <th class="py-2.5 px-3">วันที่</th>
                 <th class="py-2.5 px-3">ประเภท</th>
                 <th class="py-2.5 px-3">ระยะทาง / เส้นทาง</th>
@@ -579,7 +599,7 @@
             </thead>
             <tbody id="recordsTableBody" class="divide-y divide-slate-800/80">
               <tr>
-                <td colspan="8" class="py-8 text-center text-slate-500">ยังไม่มีข้อมูลในตาราง</td>
+                <td colspan="9" class="py-8 text-center text-slate-500">ยังไม่มีข้อมูลในตาราง</td>
               </tr>
             </tbody>
           </table>
@@ -906,7 +926,8 @@
         monthFilter: '2026-12',
         typeFilter: 'all',
         sortAsc: true,
-        editingId: null
+        editingId: null,
+        selectedIds: new Set()
       };
 
       const charts = {
@@ -1509,7 +1530,8 @@
         }
 
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">ไม่มีรายการที่ตรงกับตัวกรอง</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-500">ไม่มีรายการที่ตรงกับตัวกรอง</td></tr>`;
+          syncBulkSelectionUI([]);
           return;
         }
 
@@ -1580,8 +1602,12 @@
               : `<span class="text-slate-400 text-xs">~฿${fmtMoney(estCost, 0)}</span>`;
           }
 
+          const isSelected = state.selectedIds.has(r.id);
           return `
-            <tr class="hover:bg-slate-800/40 transition ${r.excluded ? 'bg-rose-950/15' : ''}">
+            <tr class="hover:bg-slate-800/40 transition ${isSelected ? 'bg-sky-950/35' : (r.excluded ? 'bg-rose-950/15' : '')}">
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                <input type="checkbox" data-select-id="${r.id}" class="row-select-cb w-4 h-4 accent-sky-400 cursor-pointer" ${isSelected ? 'checked' : ''} />
+              </td>
               <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-200">${formatThaiDate(r.date)}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${typeBadge}</td>
               <td class="py-2.5 px-3 min-w-[180px]">${detailCell}</td>
@@ -1602,6 +1628,34 @@
             </tr>
           `;
         }).join('');
+        syncBulkSelectionUI(displayList);
+      }
+
+      function syncBulkSelectionUI(visibleRows = null) {
+        // Prune any selected IDs that no longer exist in state.records
+        const existingIds = new Set(state.records.map(r => r.id));
+        for (const id of [...state.selectedIds]) {
+          if (!existingIds.has(id)) state.selectedIds.delete(id);
+        }
+        const count = state.selectedIds.size;
+        const bar = document.getElementById('bulkDeleteBar');
+        const countEl = document.getElementById('selectedCountLabel');
+        if (bar && countEl) {
+          countEl.textContent = count;
+          bar.classList.toggle('hidden', count === 0);
+        }
+        const selectAllCb = document.getElementById('selectAllRowsCb');
+        if (selectAllCb) {
+          const checkboxes = Array.from(document.querySelectorAll('.row-select-cb'));
+          if (checkboxes.length === 0) {
+            selectAllCb.checked = false;
+            selectAllCb.indeterminate = false;
+          } else {
+            const checkedCount = checkboxes.filter(cb => cb.checked).length;
+            selectAllCb.checked = checkedCount === checkboxes.length;
+            selectAllCb.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+          }
+        }
       }
 
       // ==================== HONDA CITY 2012 BENCHMARK RENDERER ====================
@@ -2414,6 +2468,16 @@
         document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 
         document.getElementById('recordsTableBody').addEventListener('change', e => {
+          const selCb = e.target.closest('.row-select-cb');
+          if (selCb) {
+            const id = selCb.dataset.selectId;
+            if (selCb.checked) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+            const tr = selCb.closest('tr');
+            if (tr) tr.classList.toggle('bg-sky-950/35', selCb.checked);
+            syncBulkSelectionUI();
+            return;
+          }
           const cb = e.target.closest('.toggle-excl-cb');
           if (cb) {
             const id = cb.dataset.toggleExcl;
@@ -2425,6 +2489,40 @@
               showToast(rec.excluded ? 'ตัดรายการนี้ออกจากงบงานแล้ว' : 'นำรายการนี้กลับมานับรวมในงบงานแล้ว');
             }
           }
+        });
+
+        document.getElementById('selectAllRowsCb').addEventListener('change', e => {
+          const checked = e.target.checked;
+          document.querySelectorAll('.row-select-cb').forEach(cb => {
+            cb.checked = checked;
+            const id = cb.dataset.selectId;
+            if (checked) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+            const tr = cb.closest('tr');
+            if (tr) tr.classList.toggle('bg-sky-950/35', checked);
+          });
+          syncBulkSelectionUI();
+        });
+
+        document.getElementById('clearSelectionBtn').addEventListener('click', () => {
+          state.selectedIds.clear();
+          renderAll();
+        });
+
+        document.getElementById('bulkDeleteBtn').addEventListener('click', () => {
+          const count = state.selectedIds.size;
+          if (!count) return;
+          openConfirm(
+            `ยืนยันการลบ ${count} รายการ`,
+            `คุณต้องการลบรายการที่เลือกทั้งหมด ${count} รายการออกจากตารางและคำนวณงบใหม่ใช่หรือไม่?`,
+            () => {
+              state.records = state.records.filter(r => !state.selectedIds.has(r.id));
+              state.selectedIds.clear();
+              saveState();
+              renderAll();
+              showToast(`ลบ ${count} รายการเรียบร้อย`);
+            }
+          );
         });
 
         document.getElementById('recordsTableBody').addEventListener('click', e => {
@@ -2488,6 +2586,17 @@
             showToast(`อัปเดตงบเป็น ฿${fmtMoney(val, 0)} แล้ว`);
           }
         });
+        function recordFingerprint(r) {
+          return [
+            r.type || '',
+            r.date || '',
+            Number(r.amount || 0).toFixed(2),
+            Number(r.kmInput || 0).toFixed(1),
+            Number(r.tripKm || 0).toFixed(1),
+            (r.note || '').trim()
+          ].join('|');
+        }
+
         function handleImportJsonEvent(e) {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -2496,14 +2605,48 @@
             try {
               const parsed = JSON.parse(ev.target.result);
               if (Array.isArray(parsed.records)) {
-                state.records = parsed.records;
-                if (typeof parsed.budget === 'number' && parsed.budget > 0) state.budget = parsed.budget;
-                if (Array.isArray(parsed.fuelPrices) && parsed.fuelPrices.length) state.fuelPrices = parsed.fuelPrices;
+                const existingIds = new Set(state.records.map(r => r.id));
+                const existingFps = new Set(state.records.map(recordFingerprint));
+                let added = 0;
+                let skipped = 0;
+
+                parsed.records.forEach(r => {
+                  const fp = recordFingerprint(r);
+                  if ((r.id && existingIds.has(r.id)) || existingFps.has(fp)) {
+                    skipped += 1;
+                    return;
+                  }
+                  const copy = { ...r };
+                  if (!copy.id) copy.id = 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                  state.records.push(copy);
+                  existingIds.add(copy.id);
+                  existingFps.add(fp);
+                  added += 1;
+                });
+
+                // Merge any additional fuel price updates by date without wiping existing ones
+                if (Array.isArray(parsed.fuelPrices) && parsed.fuelPrices.length) {
+                  const existingPriceDates = new Set(state.fuelPrices.map(p => `${p.date}|${p.price}`));
+                  parsed.fuelPrices.forEach(p => {
+                    const key = `${p.date}|${p.price}`;
+                    if (!existingPriceDates.has(key)) {
+                      state.fuelPrices.push(p);
+                      existingPriceDates.add(key);
+                    }
+                  });
+                }
+
+                // Keep existing budget if user already customized it; otherwise adopt imported budget
+                if (state.budget === 19000 && typeof parsed.budget === 'number' && parsed.budget > 0) {
+                  state.budget = parsed.budget;
+                }
+
                 state.records.forEach(r => { if (r.date) ensureMonthOption(r.date.slice(0, 7)); });
                 saveState();
                 renderAll();
                 document.getElementById('settingsModal').classList.add('hidden');
-                showToast(`นำเข้าข้อมูล ${state.records.length} รายการเรียบร้อย`);
+                const skipMsg = skipped > 0 ? ` · ข้ามซ้ำ ${skipped}` : '';
+                showToast(`นำเข้าเพิ่ม ${added} รายการ (ข้อมูลเดิมอยู่ครบ · รวม ${state.records.length}${skipMsg})`);
               } else {
                 showToast('ไฟล์ JSON ไม่ถูกต้อง');
               }
